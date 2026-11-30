@@ -6045,5 +6045,90 @@
             
             return $iconos[$extension] ?? '<i class="fas fa-file" style="color:#5f6368;"></i>';
         }
+
+        public function subirArchivos($codigo, $adjuntos, $modulo, $ruta){
+            // Verificar que exista el array de archivos
+            if (!isset($adjuntos['file']) || empty($adjuntos['file'])) {
+                return [
+                    'success' => false,
+                    'mensaje' => 'No se recibieron archivos',
+                    'subidos' => 0,
+                    'adjuntos' => $this->contarAdjuntos($codigo, 'GA')
+                ];
+            }
+
+            // Obtener los archivos (pueden ser uno o varios)
+            $files = $adjuntos['file'];
+            
+            // Si es un solo archivo, convertirlo a array
+            if (!is_array($files['name'])) {
+                $files = [
+                    'name' => [$files['name']],
+                    'type' => [$files['type']],
+                    'tmp_name' => [$files['tmp_name']],
+                    'error' => [$files['error']],
+                    'size' => [$files['size']]
+                ];
+            }
+
+            $countfiles = count($files['name']);
+            $subidos = 0;
+
+            for($i = 0; $i < $countfiles; $i++){
+                try {
+                    // Verificar que el archivo no tenga error
+                    if ($files['error'][$i] !== UPLOAD_ERR_OK) {
+                        continue;
+                    }
+                    
+                    $nombreOriginal = $files['name'][$i];
+                    $ext = pathinfo($nombreOriginal, PATHINFO_EXTENSION);
+                    $filename = uniqid() . "." . $ext;
+                    
+                    // Crear directorio si no existe
+                    $directorio = $ruta;
+                    if (!is_dir($directorio)) {
+                        mkdir($directorio, 0777, true);
+                    }
+                    
+                    // Subir archivo
+                    if (move_uploaded_file($files['tmp_name'][$i], $directorio . $filename)) {
+                        $sql = $this->db->connect()->prepare("INSERT INTO lg_regdocumento 
+                            SET nidrefer = :cod,
+                                cmodulo = :mod,
+                                cdocumento = :doc,
+                                creferencia = :ref,
+                                nflgactivo = :est");
+                        
+                        $sql->execute([
+                            "cod" => $codigo,
+                            "mod" => $modulo,
+                            "ref" => $filename,
+                            "doc" => $nombreOriginal,
+                            "est" => 1
+                        ]);
+                        
+                        $subidos++;
+                    } else {
+                        error_log("Error al mover archivo: " . $files['tmp_name'][$i] . " a " . $directorio . $filename);
+                    }
+                    
+                } catch (PDOException $th) {
+                    error_log("Error al subir archivo: " . $th->getMessage());
+                    continue;
+                }
+            }
+
+            // Contar adjuntos después de subir
+            $totalAdjuntos = $this->contarAdjuntosOS($codigo, 'OSC');
+            
+            return [
+                'success' => true,
+                'adjuntos' => $totalAdjuntos,
+                'subidos' => $subidos,
+                'total' => $countfiles,
+                'mensaje' => $subidos > 0 ? "Se subieron $subidos archivos correctamente" : "No se pudieron subir los archivos"
+            ];
+        }
     }
 ?>

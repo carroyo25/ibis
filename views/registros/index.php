@@ -148,7 +148,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <!-- Aquí tu PHP hace el foreach de los items -->
+                                    
                                 </tbody>
                             </table>
                         </div>
@@ -158,7 +158,7 @@
             </div>
         </div>
     </div>
-    <div class="modal" id="busqueda">
+    <div class="modal" id="busqueda" class="transferencias">
         <div class="ventanaBusqueda w75por">
             <div class="tituloVentana">
                 <span id="tituloBusqueda">Guias de Remision</span>
@@ -186,14 +186,14 @@
                         </tr>
                     </thead>
                     <tbody>
-
+                        
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
-    <div class="modal" id="transferencias">
-        <div class="ventanaBusqueda w75por">
+    <div class="modal" id="transferencias" class="transferencias">
+        <div class="ventanaBusqueda">
             <div class="tituloVentana">
                 <span id="tituloBusqueda">Notas de Transferencia</span>
                 <div>

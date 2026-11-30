@@ -474,8 +474,6 @@
             }
         }
 
-        
-
         /*consulta de la tabla principal */
 
         public function consultarID($indice){

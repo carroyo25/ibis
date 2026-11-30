@@ -51,15 +51,11 @@
         }
         
         function llamarStocks(){
-            echo json_encode($this->model->buscarProductosStocks($_POST['cc'],$_POST['codigo'],$_POST['descripcion']));
+            echo json_encode($this->model->buscarProductosStocks($_POST['cc'],$_POST['desc'],$_POST['cod']));
         }
 
         function actualiza() {
             echo json_encode($this->model->actualizar($_POST));
-        }
-
-        function tallasPersonal(){
-             echo json_encode($this->model->buscarCodigosTalla($_POST));
         }
     }
 ?>

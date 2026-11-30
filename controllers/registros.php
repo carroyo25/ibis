@@ -47,10 +47,6 @@
             echo json_encode($this->model->consultarTransferenciaID($_POST['id']));
         }
 
-        /*function adjuntos(){
-            echo json_encode($this->model->subirAdjuntos($_POST['codigo'],$_FILES));
-        }*/
-
         function buscaGuia(){
             echo json_encode($this->model->buscarGuiaTotal($_POST['guia']));
         }
@@ -65,6 +61,58 @@
 
         function listaAdjuntos(){
             echo json_encode($this->model->verDocumentosAdjuntos($_POST['codigo'],$_POST['modulo']));
+        }
+
+        function subeArchivos(){
+            try {
+                error_log("=== CONFIGURACIÓN PHP ===");
+                error_log("upload_max_filesize: " . ini_get('upload_max_filesize'));
+                error_log("post_max_size: " . ini_get('post_max_size'));
+                error_log("max_file_uploads: " . ini_get('max_file_uploads'));
+    
+                // Verificar que lleguen archivos
+                if (empty($_FILES)) {
+                    echo json_encode([
+                        'success' => false,
+                        'mensaje' => 'No se recibieron archivos',
+                        'debug' => $_FILES,
+                        'php_config' => [
+                            'upload_max_filesize' => ini_get('upload_max_filesize'),
+                            'post_max_size' => ini_get('post_max_size')
+                        ]
+                    ]);
+                    return;
+                }
+
+                // Verificar si existe 'file' en $_FILES
+                if (!isset($_FILES['file'])) {
+                    echo json_encode([
+                        'success' => false,
+                        'mensaje' => 'No se encontró el campo "file" en FILES',
+                        'debug' => $_FILES
+                    ]);
+                    return;
+                }
+
+                $codigo = $_POST['codigo'] ?? null;
+                
+                if (!$codigo) {
+                    echo json_encode([
+                        'success' => false,
+                        'mensaje' => 'Código de documento no proporcionado'
+                    ]);
+                    return;
+                }
+                
+                $resultado = $this->model->subirArchivos($codigo, $_FILES, $_POST['modulo'], $_POST['ruta']);
+                echo json_encode($resultado);
+                
+            } catch (Exception $e) {
+                echo json_encode([
+                    'success' => false,
+                    'mensaje' => $e->getMessage()
+                ]);
+            }
         }
     }
 ?>

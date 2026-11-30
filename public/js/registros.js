@@ -4,6 +4,8 @@ $(function(){
 
     let str = $("#formConsulta").serialize();
 
+    const $tbody = $("#despachos tbody");
+
     consultarRegistros();
 
     $("#nuevoRegistro").click(function (e) { 
@@ -15,7 +17,9 @@ $(function(){
 
         $("#proceso").fadeIn();
         $("form")[1].reset();
-        $("#tablaDetalles tbody").empty();
+        $("#tablaDetalles tbody").empty().append(`<tr>
+                                        <td colspan="17" class="textoCentro"><i class="fa-solid fa-spinner fa-spin"></i></td>
+                                    </tr>`);
 
         $(".primeraBarra").css("background","#0078D4");
         $(".primeraBarra span").text("Datos Generales");
@@ -136,16 +140,46 @@ $(function(){
         try {
             $("#txtBuscar").val('');
 
-            $.post(RUTA+"registros/despachos",{guia:$("#txtBuscar").val()},
+            $.post(RUTA + "registros/despachos", { guia: $("#txtBuscar").val() },
                 function (data, textStatus, jqXHR) {
-                    $("#despachos tbody")
-                        .empty()
-                        .append(data);
+
+                    $("#tablaDetalles tbody").empty().append(`<tr><td colspan="17" class="textoCentro">
+                                                                    <i class="fa-solid fa-spinner fa-spin" style="height: 30px;font-size: 0.7rem;"></i></td>
+                                                            </tr>`);
                     
-                        $("#busqueda").fadeIn();
-                },
-                "text"
-            );
+                    $tbody.empty()
+
+                    data.datos.forEach((element, index) => {
+                        let resto = element.despachos - element.ingresos;
+
+                        if (resto != 0) {
+                            let tr = `<tr data-indice="${element.id_regalm}" 
+                                        class="pointer" 
+                                        data-guia="${element.id_regalm ?? ''}" 
+                                        data-salida="${element.id_regalm ?? ''}" 
+                                        data-madre="null">
+                                        <td class="textoCentro">${element.id_regalm ?? ''}</td>
+                                        <td class="pl20px">${element.ffecdoc ?? ''}</td>
+                                        <td class="pl20px">${element.origen ?? ''}</td>
+                                        <td class="pl20px">${element.destino ?? ''}</td>
+                                        <td class="pl20px">${element.costos ?? ''}</td>
+                                        <td class="textoCentro">${element.anio}</td>
+                                        <td class="textoCentro">${element.cnumguia ?? ''}</td>
+                                        <td class="textoCentro">${element.nReferido ?? ''}</td>
+                                        <td></td>
+                                    </tr>`;
+
+                            $tbody.append(tr);
+                        }
+                    });
+
+                    $("#busqueda").fadeIn();
+
+                    },
+                    "json"
+                ).fail(function (jqXHR, textStatus, errorThrown) {
+                    console.error("Error en la petición:", textStatus, errorThrown);
+                });
 
         } catch (error) {
             console.log(error);
@@ -289,149 +323,6 @@ $(function(){
         return false;
     });
 
-    /*$("#atachDocs").click(function(e){
-        e.preventDefault();
-
-        try {
-            if ($("#codigo_ingreso").val() === "") throw new Error("Debe grabar el documento");
-
-            $("#archivos").fadeIn();
-        } catch (error) {
-            mostrarMensaje(error,"mensaje_error");
-        }
-        
-
-        return false;
-    });
-
-    $("#openArch").click(function (e) { 
-        e.preventDefault();
- 
-        $("#uploadAtach").trigger("click");
- 
-        return false;
-    });
-
-    $("#uploadAtach").on("change", function (e) {
-        e.preventDefault();
- 
-        let fp = $(this);
-        let lg = fp[0].files.length;
-        let items = fp[0].files;
-        let fragment = "";
- 
-        if (lg > 0) {
-             for (let i = 0; i < lg; i++) {
-                 let fileName = items[i].name; // get file name
- 
-                 // append li to UL tag to display File info
-                 fragment +=`<li>
-                                 <a class="icono_archivo"><i class="far fa-file"></i>
-                                     <p>${fileName}</p>
-                                 </a>
-                             </li>`;
-             }
- 
-             $(".listaArchivos").append(fragment);
-         }
- 
-        return false;
-    });
- 
-    $("#btnConfirmAtach").on("click", function (e) {
-         e.preventDefault();
- 
-         let formData = new FormData();
- 
-         formData.append('codigo',$("#codigo_ingreso").val());
- 
-         $.each($('#uploadAtach')[0].files, function(i, file) {
-             formData.append('file-'+i, file);
-         });
- 
-         $.ajax({
-             type: "POST",
-             url: RUTA+"registros/adjuntos",
-             data: formData,
-             data: formData,
-             contentType:false,      
-             processData:false,
-             dataType: "json",
-             success: function (response) {
-                 $("#archivos").fadeOut();
-                 $("#fileAtachs")[0].reset();
-
-                 $("#atach_counter").text(response.total_adjuntos);
-
-                 $("#fileAtachs")[0].reset();
-                 $(".listaArchivos").empty();
-             }
-         });
- 
-         return false;
-    });
- 
-    $("#btnCancelAtach").on("click", function (e) {
-         e.preventDefault();
- 
-         $("#archivos").fadeOut();
-         $("#fileAtachs")[0].reset();
-         $(".listaArchivos").empty();
-    });
-
-    $("#previewDocs").click(function (e) { 
-        e.preventDefault();
-
-        try {
-            if ($("#codigo_ingreso").val() == "") throw "Seleccione un ingreso, para ver los adjuntos";
-            if ($("#atach_counter").text() == 0)  throw "No se han registrado adjuntos";
-
-            $.post(RUTA+"ingresoedit/verAdjuntos", {id:$("#codigo_ingreso").val(),tipo:'GA'},
-                function (data, textStatus, jqXHR) {
-                    $("#listaAdjuntos").empty().append(data.adjuntos);
-                    $("#listaAdjuntos li a:nth-child(2)").hide();
-
-                    $("#vistaAdjuntos").fadeIn();
-                },
-                "json"
-            );
-        } catch (error) {
-            mostrarMensaje(error,'mensaje_error')
-        }
-       
-        return false;
-    });
-
-    $("#vistaAdjuntos").on("click","a", function (e) {
-        e.preventDefault();
-        
-        $(".ventanaAdjuntos iframe")
-            .attr("src","")
-            .attr("src","public/documentos/almacen/adjuntos/"+$(this).attr("href"));
-        
-        return false;
-    });
-
-    $("#closeAtach").click(function (e) { 
-        e.preventDefault();
-
-        $(".ventanaAdjuntos iframe").attr("src","");
-        $("#vistaAdjuntos").fadeOut();
-
-        return false;
-    });
-
-    $(".boton_pagina").click(function(e){
-        e.preventDefault();
-
-        let valorInicial = $(this).text();
-    
-        $("#inicio_consulta").val(valorInicial+1);
-
-        return false;
-    });*/
-
-
     $("#cancelDocument").click(function(e){
         e.preventDefault();
 
@@ -506,10 +397,11 @@ $(function(){
         return false;
     });
 
+    //esto tiene que ir en los modulos 
     $("#uploadDocs").click(function (e) {
         e.preventDefault();
 
-        verAdjuntos($("#codigo_ingreso").val(),'GA',"https://sicalsepcon.net/ibis/public/documentos/almacen/adjuntos/");
+        verAdjuntos($("#codigo_ingreso").val(),'GA',"public/documentos/almacen/adjuntos/");
 
         return false;
     });
@@ -587,7 +479,9 @@ $(function(){
         }
 
         // Agregar el código de la orden
-        formData.append('codigo', $('#codigo_orden').val());
+        formData.append('codigo', $('#codigo_ingreso').val());
+        formData.append('modulo','GA');
+        formData.append('ruta','public/documentos/almacen/adjuntos/');
 
         // Verificar FormData
         for (let pair of formData.entries()) {
@@ -603,7 +497,7 @@ $(function(){
         btn.prop('disabled', true);
 
         // ============ ENVÍO AL SERVIDOR ============
-        fetch(RUTA + 'cerraros/subeArchivos', {
+        fetch(RUTA + 'registros/subeArchivos', {
             method: 'POST',
             body: formData
         })

@@ -1,3 +1,11 @@
+.lista{
+    left: 0;
+
+    .lista_grid{
+        width: 100%;
+    }
+}
+
 /* =========================================
    NUEVOS ESTILOS MODAL PROCESO
    ========================================= */
@@ -156,6 +164,7 @@
     flex-direction: column;
     gap: 8px;
     width: 100%;
+    position: relative;
 }
 
 #proceso .col-doble {
@@ -320,101 +329,90 @@
    MODAL DE BÚSQUEDA: #transferencias
    ========================================= */
 
-#transferencias.modal {
-  z-index: 999999; /* Por encima del modal principal */
-}
-
-#transferencias .ventanaBusqueda {
-  background-color: #ffffff;
-  border-radius: 10px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  display: flex;
-  flex-direction: column;
-  height: 80vh;
-  width: 80%;
-  max-width: 1200px;
-  overflow: hidden;
-}
-
-#transferencias .tituloVentana {
-  background-color: #c96b7d;
-  color: #ffffff;
-  padding: 15px 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-#transferencias .tituloVentana a {
-  color: #ffffff;
-  text-decoration: none;
-  font-size: 20px;
-}
-
-#transferencias .textoBusqueda {
-  padding: 15px 20px;
-  background-color: #f8fafc;
-  display: flex;
-  gap: 15px;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-#transferencias .textoBusqueda input {
-  padding: 10px 15px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 14px;
-  outline: none;
-  flex-grow: 1;
-}
-
-#transferencias .textoBusqueda input:focus {
-  border-color: #c96b7d;
-  box-shadow: 0 0 0 3px rgba(201, 107, 125, 0.2);
-}
-
-#transferencias .tablaNewDesingBusqueda {
-  flex-grow: 1;
-  overflow-y: auto;
-}
-
-#transferencias .tablaNewDesingWrap {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-#transferencias .tablaNewDesingWrap th {
-  background-color: #0f172a;
-  color: #ffffff;
-  padding: 12px 10px;
-  text-align: left;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  white-space: nowrap;
-}
-
-#transferencias .tablaNewDesingWrap td {
-  padding: 10px;
-  border-bottom: 1px solid #e2e8f0;
-  cursor: pointer;
-  color: #334155;
-  white-space: nowrap;
-}
-
-#transferencias .tablaNewDesingWrap tbody tr:hover td {
-  background-color: #f1f5f9;
-}
-
-#transferencias .tablaNewDesingWrap tbody tr.seleccionada td {
-  background-color: #fef08a;
-  font-weight: bold;
-  color: #000000;
-}
 
 .oculto {
   display: none;
+}
+
+/********VENTANA ACTIVOS*******************/
+.ventanaActivos{
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  gap: 1rem;
+
+  label {
+    font-weight: bold;
+  }
+
+  .item_information{
+    display: grid;
+    grid-template-columns: repeat(3, max-content) 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  select{
+    height: 2rem;
+    border: 1px dotted #a2a2a2;
+    border-radius: 8px;
+  }
+
+  input{
+    height: 2rem;
+    border: 1px dotted #a2a2a2;
+    border-radius: 8px;
+  }
+
+  fieldset{
+    padding: .5rem;
+    border: 1px solid #a2a2a2;
+    margin-top: 5px;
+    border-radius: 8px;
+    
+
+    legend{
+      background: linear-gradient(210deg, #7BABC1,#2B7899);
+      color: #fff;
+      padding: .5rem;
+      border-radius: 4px;
+      width: 150px;
+      font-size: 0.8em;
+    }
+
+    .container_flex_column{
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .container_grid{
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+
+        .form_group{
+          display: flex;
+          flex-direction: column;
+        }
+    }
+  }
+
+  .opciones_dialogo{
+    display: flex;
+    justify-content: end;
+    gap: 1rem;
+    margin-top: 10px;
+
+    button{
+      padding: .5rem;
+      border: 4px solid transparent;
+      transition: all .5s;
+
+      &:hover{
+        border: 4px solid #000;
+      }
+    }
+  }
 }
