@@ -560,8 +560,22 @@
 
                 if ( $docData[0]['casigna'] !== null ){
                     $url        = "https://179.49.67.42/api/activesapi.php?documento=".$docData[0]['casigna'];
-                    $api        = file_get_contents($url);
-                    $personal   =  json_decode($api,true);
+                    $ch = curl_init();
+                    curl_setopt($ch, CURLOPT_URL, $url);
+                    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                    // Solo para pruebas locales:
+                    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+                    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+                    
+                    $api = curl_exec($ch);
+                    
+                    if (curl_errno($ch)) {
+                        // Error de cURL
+                        $personal = [];
+                    } else {
+                        $personal = json_decode($api, true);
+                    }
+                    curl_close($ch);
                 }
 
                 return array("datos"=>$docData,'personal'=>$personal);

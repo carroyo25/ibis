@@ -6,6 +6,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
     <link rel="stylesheet" href="<?php echo constant('URL'); ?>public/css/consumo.css">
     <link rel="stylesheet" href="<?php echo constant('URL'); ?>public/css/dialogos.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css">
     <title>Document</title>
 </head>
 <body onload="ClearFormData();">
@@ -145,7 +146,8 @@
                         </div>
                         <div class="rc-form-group">
                             <label class="rc-label">N° Serie</label>
-                            <input class="rc-input" type="text" placeholder="Ingrese Serie" name="serie_dialogo" id="serie_dialogo">
+                            <input class="rc-input" type="text" placeholder="Ingrese Serie" name="serie_dialogo" id="serie_dialogo" list="series">
+                            <datalist id="series"></datalist>
                         </div>
 
                         <!-- Fila 3 -->
@@ -284,10 +286,7 @@
             </div> 
             <button id="btnGrabarKardex" class="boton3 oculto">Aceptar</button>
             <button type="button" class="boton3"id="btnFirmar"  onclick="StartSign()">Firmar</button>
-            <!--<div>
-                <label for="codeRead">Codigo: </label>
-                <input type="text" name="codeRead" id="codeRead" style="opacity:1;position:relative" value=""> 
-            </div>-->
+            
         </div>
     </div>
     <div class="itemsTabla">
@@ -327,5 +326,6 @@
     <script src="<?php echo constant('URL');?>public/js/funciones.js?<?php echo constant('VERSION')?>"></script>
     <script src="<?php echo constant('URL');?>public/js/consumo.js?<?php echo constant('VERSION')?>"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.4.456/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
 </body>
 </html>

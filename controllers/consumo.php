@@ -57,5 +57,9 @@
         function actualiza() {
             echo json_encode($this->model->actualizar($_POST));
         }
+
+        function buscaSeriesActivos() {
+            echo json_encode($this->model->buscarSeriesActivos($_POST));
+        }
     }
 ?>

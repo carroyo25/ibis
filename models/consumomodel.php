@@ -128,6 +128,12 @@
                                         "serie"=>$datos[$i]->serie,
                                         "cc"=>$datos[$i]->costos,
                                         "cambio"=>$datos[$i]->cambio]);
+                        
+                        if ( $datos[$i]->serie != ''){
+                            $this->actualizarActivos($datos[$i]->serie,$datos[$i]->costos,$datos[$i]->nrodoc);
+                            $this->registrarHistorial($datos[$i]->costos,$datos[$i]->nrodoc,$datos[$i]->serie);
+                        }
+                        
                     }
                 }            
             }
@@ -912,6 +918,83 @@
             } catch (PDOException $th) {
                 echo $th->getMessage();
                 return false;
+            }
+        }
+        
+        public function buscarSeriesActivos($parametros){
+            try {
+                $activos = [];
+                $sql = $this->db->connect()->prepare("SELECT
+                                                        a.idreg,
+                                                        a.casigna,
+                                                        a.cserie
+                                                    FROM
+                                                        alm_activos a 
+                                                    WHERE
+                                                        a.idprod = :id
+                                                        AND a.idcostos = :cc
+                                                        AND nflgactivo = 1
+                                                        AND ISNULL(a.casigna)");
+
+                $sql->execute(["id"=>$parametros['id'],"cc"=>$parametros['cc']]);
+                $rowCount = $sql->rowCount();
+                $activos = $sql->fetchAll(PDO::FETCH_ASSOC);
+
+                return [
+                    'success' => true,
+                    'activos' => $activos,
+                    'total' => $rowCount
+                ];
+
+            } catch (PDOException $th) {
+                error_log("Error en: " . $th->getMessage());
+                return [
+                    'success' => false,
+                    'activos' => [],
+                    'total' => 0,
+                    'mensaje' => $th->getMessage()
+                ];
+            }
+        }
+
+        private function actualizarActivos($serie,$costos,$dni){
+            try {
+                $sql=$this->db->connect()->prepare("UPDATE alm_activos 
+                                                SET alm_activos.casigna =:dni
+                                                WHERE alm_activos.cserie =:serie
+                                                AND alm_activos.idcostos =:cc");
+
+                $sql->execute(["serie"=>$serie,"cc"=>$costos,"dni"=>$dni]);
+
+                return [
+                    'success' => true,
+                    'total' => $rowCount
+                ];
+            } catch (PDOException $th){
+                error_log("Error en: " . $th->getMessage());
+                return [
+                    'success' => false,
+                    'mensaje' => $th->getMessage()
+                ];
+            }
+        }
+
+        private function registrarHistorial($costos,$dni,$serie){
+            try {
+                $sql = $this->db->connect()->prepare("INSERT INTO alm_activoslog
+                                                SET alm_activoslog.idcostos =:cc,
+                                                    alm_activoslog.nrodoc =:dni,
+                                                    alm_activoslog.cserie =:serie");
+                $sql->execute(["cc"=>$costos,"dni"=>$dni,"serie"=>$serie]);
+                return [
+                    'success' => true,
+                ];
+            } catch (PDOException $th){
+                error_log("Error en: " . $th->getMessage());
+                return [
+                    'success' => false,
+                    'mensaje' => $th->getMessage()
+                ];
             }
         }
     }

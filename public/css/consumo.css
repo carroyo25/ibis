@@ -86,9 +86,10 @@
     .rc-table-wrapper {
         border: 1px solid var(--rc-border-color);
         border-radius: var(--rc-radius-md);
-        overflow: hidden;
+        overflow: auto;
         margin-bottom: 24px;
         box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        max-height: 25vh;
     }
 
     .rc-table {
@@ -100,6 +101,10 @@
     .rc-table thead {
         background: var(--rc-primary);
         color: #ffffff;
+        position: sticky;
+        top: 0;
+        background: #000;
+        z-index: 2;
     }
 
     .rc-table tr {

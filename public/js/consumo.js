@@ -10,6 +10,9 @@ $(function(){
         und = "",
         index__fila = 0;
 
+    let codigo_seleccion = 0;
+    let datos_activos = [];
+
     const cuerpoTabla = document.getElementById('cuerpoRegistros');
     cuerpoTabla.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #94a3b8; padding: 30px;">✨ No hay productos para mostrar, ingrese el código o la descripción y presione <b>Enter</b></td></tr>`;
 
@@ -99,7 +102,7 @@ $(function(){
         try {
             if ( $("#costosSearch").val() == -1 ) throw "Elija el centro de costos";
             if ( $("#docident").val() == "" ) throw "Indique el N° de documento";
-            if ( $("#tablaPrincipal tbody tr").length == 0 ) throw "No relleno productos";
+            if ( $("#tablaPrincipal tbody tr").length == 0 ) throw "No registro productos";
 
             $("#preguntaAutoriza").fadeIn();
 
@@ -193,7 +196,8 @@ $(function(){
         e.preventDefault();
 
         try {
-            if(idprod === "") throw new Error("Elija un producto para registrar");
+
+            if( idprod === "") throw new Error("Elija un producto para registrar");
             if($("#cantidad_dialogo").val() =="") throw new Error("Ingrese una cantidad para registrar");
             if(parseFloat($("#cantidad_dialogo").val()) > parseFloat($("#maximo_stock").val())) throw new Error("Verificar la cantidad para registrar");
 
@@ -559,7 +563,7 @@ $(function(){
         }
     });
 
-    $("#tabla_detalles_productos tbody").on('click','tr', function(e) {
+    $("#tabla_detalles_productos tbody").on('click', 'tr', async function(e) {
         e.preventDefault();
 
         idprod = $(this).data("idprod");
@@ -568,11 +572,45 @@ $(function(){
         und = $(this).find('td').eq(2).text();
 
         $("#maximo_stock").val($(this).find('td').eq(3).text());
-
         $(this).toggleClass('semaforoNaranja');
+
+        // Limpiar SIEMPRE antes de consultar
+        $("#series").empty();
+        $("#serie_dialogo").val("");
+
+        try {
+            const respuesta = await buscarSeriesActivos(idprod, $("#costosSearch").val());
+            const datos_activos = respuesta.activos ?? [];   // fallback seguro
+
+            if (Array.isArray(datos_activos) && datos_activos.length > 0) {
+                datos_activos.forEach(dato => {
+                    $("#series").append($('<option>', { value: dato.cserie }));
+                });
+            }
+        } catch (error) {
+            mostrarMensaje(error.message, "mensaje_error");
+        }
 
         return false;
     });
+
+
+    async function buscarSeriesActivos(id, cc) {
+        const formData = new FormData();
+        formData.append('id', id);
+        formData.append('cc', cc);
+
+        const response = await fetch(RUTA + 'consumo/buscaSeriesActivos', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) {
+            throw new Error(`Error HTTP ${response.status}`);
+        }
+
+        return await response.json();  // 👈 ahora sí devuelve los datos
+    }
 })
 
 detalles = () => {

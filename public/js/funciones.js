@@ -1217,4 +1217,4 @@ function verAdjuntos(codigo,modulo,ruta){
         }
 
         $("#archivos").fadeIn();
-    }
+}

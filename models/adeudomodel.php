@@ -233,6 +233,11 @@
                             $rowCount = $sql->rowCount();
 
                             $mmtto = $this->liberarMantenimiento($datos[$i]->serie,$datos[$i]->nrodoc);
+
+                            if ( $datos[$i]->serie != ''){
+                                $this->actualizarActivos($datos[$i]->serie,$datos[$i]->costos,$datos[$i]->nrodoc);
+                                $this->registrarHistorial($datos[$i]->costos,$datos[$i]->nrodoc,$datos[$i]->serie);
+                            }
                         }
                        
                     }
@@ -548,6 +553,48 @@
                 echo $th->getMessage();
                 return false;
             } 
+        }
+
+        private function actualizarActivos($serie,$costos,$dni){
+            try {
+                $sql=$this->db->connect()->prepare("UPDATE alm_activos 
+                                                SET alm_activos.casigna =:dni
+                                                WHERE alm_activos.cserie =:serie
+                                                AND alm_activos.idcostos =:cc");
+
+                $sql->execute(["serie"=>$serie,"cc"=>$costos,"dni"=>null]);
+
+                return [
+                    'success' => true,
+                    'total' => $rowCount
+                ];
+            } catch (PDOException $th){
+                error_log("Error en: " . $th->getMessage());
+                return [
+                    'success' => false,
+                    'mensaje' => $th->getMessage()
+                ];
+            }
+        }
+
+        private  function registrarHistorial($costos,$dni,$serie){
+            try {
+                $sql = $this->db->connect()->prepare("INSERT INTO alm_activoslog
+                                                SET alm_activoslog.idcostos =:cc,
+                                                    alm_activoslog.nrodoc =:dni,
+                                                    alm_activoslog.cserie =:serie,
+                                                    alm_activoslog.idtipo = 2");
+                $sql->execute(["cc"=>$costos,"dni"=>$dni,"serie"=>$serie]);
+                return [
+                    'success' => true,
+                ];
+            } catch (PDOException $th){
+                error_log("Error en: " . $th->getMessage());
+                return [
+                    'success' => false,
+                    'mensaje' => $th->getMessage()
+                ];
+            }
         }
     }
 ?>
