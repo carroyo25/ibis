@@ -1469,11 +1469,7 @@ function mostrarDetalleEquipo(id) {
       document.getElementById("columna").value = data.datos[0]["ccolumna"];
 
       if (data.datos[0]["casigna"]) {
-        document.getElementById("nombres").value =
-          data.personal[0]["paterno"] ||
-          "" + " " + data.personal[0]["materno"] ||
-          "" + " " + data.personal[0]["nombres"] ||
-          "";
+        document.getElementById("nombres").value = data.personal[0]["nombres"] + " " + data.personal[0]["paterno"];
         document.getElementById("cargo").value =
           data.personal[0]["cargo"].toUpperCase();
       }
