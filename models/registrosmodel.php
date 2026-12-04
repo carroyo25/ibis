@@ -13,10 +13,11 @@
 
                 $guia   = $parametros['guia'] == "" ? "%" : "%".$parametros['guia']."%";
                 $cc     = $parametros['costos'] == -1 ? "%" : "%".$parametros['costos']."%";
-                $mes    = $parametros['mes'] == -1 ? date("n") : "%".$parametros['mes']."%";
-                $anio   = $parametros['anio'] == ''  ? date("Y") : $parametros['anio'];
+                $mes    = $parametros['mes'] == -1 ? "%" : "%".$parametros['mes']."%";
+                $anio   = $parametros['anio'] == ''  ? (int) date("Y") : $parametros['anio'];
                 $nota   = $parametros['nota'] == "" ? "%" : "%".$parametros['nota']."%";
                 $usr    = $parametros['usr'];
+
 
                 $sql = $this->db->connect()->prepare("SELECT
                                                         alm_cabexist.idreg,
@@ -44,7 +45,7 @@
                                                         AND alm_cabexist.numguia LIKE :guia
                                                         AND alm_cabexist.idcostos LIKE :proyecto
                                                         AND YEAR(alm_cabexist.ffechadoc) = :anio
-                                                        AND MONTH(alm_cabexist.ffechadoc) = :mes
+                                                        AND MONTH(alm_cabexist.ffechadoc) LIKE  :mes
                                                         AND alm_cabexist.idreg LIKE :nota
                                                         AND ISNULL(alm_cabexist.flgActivo) 
                                                     ORDER BY  alm_cabexist.idreg DESC");
@@ -82,12 +83,12 @@
                 $sql = $this->db->connect()->prepare("SELECT
                                                         alm_despachocab.id_regalm,
                                                         YEAR ( alm_despachocab.ffecdoc ) AS anio,
-                                                        DATE_FORMAT( alm_despachocab.ffecdoc, '%d/%m/%Y' ) AS ffecdoc,
+                                                        DATE_FORMAT( alm_despachocab.ffecdoc, '%d/%m/%Y' ) AS emision,
                                                         alm_despachocab.nnronota,
                                                         alm_despachocab.nReferido,
                                                         UPPER( origen.cdesalm ) AS origen,
                                                         UPPER( destino.cdesalm ) AS destino,
-                                                        UPPER( CONCAT_WS( ' ', tb_proyectos.ccodproy, tb_proyectos.cdesproy ) ) AS costos,
+                                                        UPPER( tb_proyectos.ccodproy ) AS costos,
                                                         tb_parametros.cdescripcion,
                                                         tb_parametros.cabrevia,
                                                         alm_despachocab.nEstadoDoc,
@@ -105,11 +106,12 @@
                                                         AND tb_costusu.nflgactivo = 1 
                                                         AND tb_costusu.id_cuser = :usr
                                                         AND alm_despachocab.nEstadoDoc = 62 
-                                                        AND alm_despachocab.cnumguia LIKE :guia 
+                                                        AND alm_despachocab.cnumguia LIKE :guia
+                                                        AND alm_despachocab.ffecdoc >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)
                                                     ORDER BY
                                                         alm_despachocab.ffecdoc DESC");
+
                 $sql->execute(["usr"=>$_SESSION['iduser'],"guia"=>$nguia]);
-                $rowCount = $sql->rowCount();
 
                 $result = $sql->fetchAll(PDO::FETCH_ASSOC);
                 
@@ -194,8 +196,6 @@
                                                         ibis.alm_despachodet.niddetaPed,
                                                         UPPER(ibis.tb_area.cdesarea) AS cdesarea,
                                                         ibis.tb_area.ncodarea,
-                                                        rrhh.tabla_aquarius.apellidos,
-                                                        rrhh.tabla_aquarius.nombres,
                                                         ibis.tb_pedidocab.idcostos,
                                                         ibis.alm_despachocab.cnumguia  
                                                     FROM
@@ -205,7 +205,6 @@
                                                         INNER JOIN ibis.tb_pedidodet ON alm_despachodet.niddetaPed = tb_pedidodet.iditem
                                                         INNER JOIN ibis.tb_pedidocab ON tb_pedidodet.idpedido = tb_pedidocab.idreg
                                                         INNER JOIN ibis.tb_area ON tb_pedidocab.idarea = tb_area.ncodarea
-                                                        LEFT JOIN rrhh.tabla_aquarius ON ibis.tb_pedidocab.idsolicita = rrhh.tabla_aquarius.internal
                                                         INNER JOIN ibis.alm_despachocab ON ibis.alm_despachodet.id_regalm = ibis.alm_despachocab.id_regalm
                                                     WHERE
                                                         alm_despachodet.id_regalm = :indice
@@ -213,40 +212,18 @@
                 $sql->execute(["indice"=>$indice]);
                 $rowCount = $sql->rowCount();
 
-                if ($rowCount > 0){
-                    while ($rs = $sql->fetch()){
-                        //if (!$this->buscarDetallesIngresados($rs['niddetaPed'],$rs['cnumguia'])){
-                            $salida .='<tr class="pointer" data-idpet="'.$rs['niddetaPed'].'"
-                                                        data-area="'.$rs['ncodarea'].'"
-                                                        data-almacen = "'.$rs['ncodalm2'].'"
-                                                        data-codprod = "'.$rs['id_cprod'].'"
-                                                        data-costos = "'.$rs['idcostos'].'">
-                                        <td class="textoCentro">'.str_pad($item++,3,0,STR_PAD_LEFT).'</td>
-                                        <td class="textoCentro"> '.$rs['ccodprod'].'</td>
-                                        <td class="pl20px">'.$rs['descripcion'].'</td>
-                                        <td class="textoCentro">'.$rs['cabrevia'].'</td>
-                                        <td class="textoDerecha pr5px">'.$rs['ndespacho'].'</td>
-                                        <td class="textoDerecha"><input type="number" min="1" value="'.$rs['ndespacho'].'"></td>
-                                        <td><input type="text"></td>
-                                        <td class="pl20px">'.$rs['cdesarea'].'</td>
-                                        <td><input type="date"></td>
-                                        <td><input type="text"></td>
-                                        <td><input type="text"></td>
-                                        <td class="textoCentro">'.$rs['pedido'].'</td>
-                                        <td class="textoCentro">'.$rs['orden'].'</td>
-                                        <td class="textoCentro">'.$rs['cnumguia'].'</td>
-                                        <td class="textoCentro"><input type="text"></td>
-                                        <td class="textoCentro"><input type="date"></td>
-                                        <td class="textoCentro"><input type="text"></td>
-                                    </tr>';
-                        //}
-                        
-                    } 
-                }
-                return $salida;
+                
+                $result = $sql->fetchAll(PDO::FETCH_ASSOC);
+                
+                return [
+                    'success' => true,
+                    'datos' => $result
+                ];
             } catch (PDOException $th) {
-                echo "Error: ".$th->getMessage();
-                return false;
+                return [
+                    'success' => false,
+                    'message' => 'Error en el listado: ' . $th->getMessage()
+                ];
             }
         }
 
@@ -614,28 +591,18 @@
                                                         AND tb_almausu.id_cuser = :id
                                                     ORDER BY alm_transfercab.idreg DESC");
                 $sql->execute(['id'=>$_SESSION["iduser"]]);
-                $rowCount = $sql->rowCount();
-
-                $rowCount = $sql->rowCount();
-
-                if ($rowCount > 0) {
-                    while ($rs = $sql->fetch()){
-                        $salida.='<tr class="pointer" data-indice="'.$rs['idreg'].'">
-                                    <td class="textoCentro">'.$rs['nro_nota'].'</td>
-                                    <td class="textoCentro">'.$rs['cnumguia'].'</td>
-                                    <td class="textoCentro">'.$rs['ftraslado'].'</td>
-                                    <td class="pl20px">'.$rs['almacen_origen'].'</td>
-                                    <td class="pl20px">'.$rs['almacen_destino'].'</td>
-                                    <td class="pl20px">'.$rs['cc_origen'].'</td>
-                                    <td class="textoCentro">'.$rs['anio'].'</td>
-                                </tr>';
-                    }
-
-                    return $salida;
-                }
+                
+                $result = $sql->fetchAll(PDO::FETCH_ASSOC);
+                
+                return [
+                    'success' => true,
+                    'datos' => $result
+                ];
             } catch (PDOException $th) {
-                echo "Error: ".$th->getMessage();
-                return false;
+                return [
+                    'success' => false,
+                    'message' => 'Error en el listado: ' . $th->getMessage()
+                ];
             }
         }
 

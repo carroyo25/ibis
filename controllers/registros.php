@@ -40,7 +40,7 @@
         }
 
         function transferencias() {
-            echo $this->model->listarTransferencias($_POST['nt']);
+            echo json_encode($this->model->listarTransferencias($_POST['nt']));
         }
 
         function transferenciasId() {

@@ -17,9 +17,14 @@ $(function(){
 
         $("#proceso").fadeIn();
         $("form")[1].reset();
-        $("#tablaDetalles tbody").empty().append(`<tr>
+
+        $("#atach_counter").text(0);
+
+        $("#tablaDetalles tbody").empty();
+
+        /*$("#tablaDetalles tbody").empty().append(`<tr>
                                         <td colspan="17" class="textoCentro"><i class="fa-solid fa-spinner fa-spin"></i></td>
-                                    </tr>`);
+                                    </tr>`);*/
 
         $(".primeraBarra").css("background","#0078D4");
         $(".primeraBarra span").text("Datos Generales");
@@ -137,8 +142,15 @@ $(function(){
 
         tipoMovimiento = 1;
 
+        // 1. Guardamos el HTML original del botón para restaurarlo luego
+        let $btn = $(this);
+        let htmlOriginal = $btn.html();
+
         try {
             $("#txtBuscar").val('');
+
+            // 2. Cambiamos el botón a estado de carga y lo bloqueamos
+            $btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> Cargando...');
 
             $.post(RUTA + "registros/despachos", { guia: $("#txtBuscar").val() },
                 function (data, textStatus, jqXHR) {
@@ -147,7 +159,7 @@ $(function(){
                                                                     <i class="fa-solid fa-spinner fa-spin" style="height: 30px;font-size: 0.7rem;"></i></td>
                                                             </tr>`);
                     
-                    $tbody.empty()
+                    $tbody.empty();
 
                     data.datos.forEach((element, index) => {
                         let resto = element.despachos - element.ingresos;
@@ -159,12 +171,12 @@ $(function(){
                                         data-salida="${element.id_regalm ?? ''}" 
                                         data-madre="null">
                                         <td class="textoCentro">${element.id_regalm ?? ''}</td>
-                                        <td class="pl20px">${element.ffecdoc ?? ''}</td>
+                                        <td class="pl20px">${element.emision ?? ''}</td>
                                         <td class="pl20px">${element.origen ?? ''}</td>
                                         <td class="pl20px">${element.destino ?? ''}</td>
                                         <td class="pl20px">${element.costos ?? ''}</td>
                                         <td class="textoCentro">${element.anio}</td>
-                                        <td class="textoCentro">${element.cnumguia ?? ''}</td>
+                                        <td class="textoCentro"><strong>${element.cnumguia ?? ''}</strong></td>
                                         <td class="textoCentro">${element.nReferido ?? ''}</td>
                                         <td></td>
                                     </tr>`;
@@ -175,14 +187,22 @@ $(function(){
 
                     $("#busqueda").fadeIn();
 
-                    },
-                    "json"
-                ).fail(function (jqXHR, textStatus, errorThrown) {
-                    console.error("Error en la petición:", textStatus, errorThrown);
-                });
+                    // 3. Restauramos el botón al terminar con éxito
+                    $btn.prop('disabled', false).html(htmlOriginal);
+
+                },
+                "json"
+            ).fail(function (jqXHR, textStatus, errorThrown) {
+                console.error("Error en la petición:", textStatus, errorThrown);
+                
+                // 3. Restauramos el botón también en caso de error
+                $btn.prop('disabled', false).html(htmlOriginal);
+            });
 
         } catch (error) {
             console.log(error);
+            // Restauramos el botón si hay un error en el bloque try
+            $btn.prop('disabled', false).html(htmlOriginal);
         }
 
         return false;
@@ -219,13 +239,35 @@ $(function(){
                     $("#codigo_costos").val(data.cabecera[0].ncodpry);
                     $("#codigo_despacho").val(data.cabecera[0].id_regalm);
                     
-                    //if (data.detalles !=""){
-                        $("#tablaDetalles tbody")
-                        .empty()
-                        .append(data.detalles);
-                    //else{
-                        //mostrarMensaje("Los items ya se ingresaron en su totalidad","mensaje_error");
-                    //}
+                    $("#tablaDetalles tbody").empty();
+                    
+                    data.detalles.datos.forEach((item,index) =>{
+                        let tr = `<tr class="pointer" data-idpet="${item.niddetaPed}"
+                                                      data-area="${item.ncodarea}"
+                                                      data-almacen  = "${item.ncodalm2}"
+                                                      data-codprod  = "${item.id_cprod}"
+                                                      data-costos   = "${item.idcostos}">
+                                        <td class="textoCentro">${index++}</td>
+                                        <td class="textoCentro">${item.ccodprod}</td>
+                                        <td class="pl20px" title="${item.descripcion}">${item.descripcion}</td>
+                                        <td class="textoCentro">${item.cabrevia}</td>
+                                        <td class="textoDerecha pr5px">${item.ndespacho}</td>
+                                        <td class="textoDerecha"><input type="number" min="1" value="${item.ndespacho}"></td>
+                                        <td><input type="text"></td>
+                                        <td class="pl20px">${item.cdesarea}</td>
+                                        <td><input type="date"></td>
+                                        <td><input type="text"></td>
+                                        <td><input type="text"></td>
+                                        <td class="textoCentro">${item.pedido}</td>
+                                        <td class="textoCentro">${item.orden}</td>
+                                        <td class="textoCentro">${item.cnumguia}</td>
+                                        <td class="textoCentro"><input type="text"></td>
+                                        <td class="textoCentro"><input type="date"></td>
+                                        <td class="textoCentro"><input type="text"></td>
+                                    </tr>`;
+
+                        $("#tablaDetalles tbody").append(tr);
+                    })
                     
                     $("#esperar").css({"display":"none","opacity":"0"});
 
@@ -277,16 +319,24 @@ $(function(){
 
         tipoMovimiento = 2;
 
+        // 1. Guardamos el HTML original del botón para restaurarlo luego
+        let $btn = $(this);
+        let htmlOriginal = $btn.html();
+
+        // 2. Cambiamos el botón a estado de carga y lo bloqueamos
+        $btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> Cargando...');
+
         $.post(RUTA+"registros/transferencias",{nt:$("#txtBuscarTrans").val()},
             function (data, textStatus, jqXHR) {
+                $("#transferencias tbody").empty();
 
-                $("#transferencias tbody")
-                        .empty()
-                        .append(data);
 
                 $("#transferencias").fadeIn();
+
+                // 3. Restauramos el botón al terminar con éxito
+                 $btn.prop('disabled', false).html(htmlOriginal);
             },
-            "text"
+            "json"
         );
 
         return false;  

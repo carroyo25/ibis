@@ -31,9 +31,6 @@
                     <div class="barraOpciones primeraBarra">
                         <span><i class="fas fa-file-invoice"></i> Datos Generales</span>
                         <div>
-                            <!--<button type="button" id="atachDocs" title="Adjuntar documentos" class="btn-moderno btn-glass">
-                                <i class="fas fa-paperclip"></i> Adjuntar
-                            </button>-->
                             <button type="button" id="updateDocument" title="Grabar Ingreso" class="btn-moderno btn-primary">
                                 <i class="fas fa-save"></i> Grabar
                             </button>
@@ -63,10 +60,7 @@
                             
                             <div class="col">
                                 <label for="costos">CCostos:</label>
-                                <input type="text" name="costos" id="costos" class="mostrarLista busqueda" placeholder="Elija una opción">
-                                <div class="lista" id="listaCostos">
-                                <ul><?php echo $this->listaCostos?></ul> 
-                                </div>
+                                <input type="text" name="costos" id="costos" readonly>
                             </div>
                         </div>
 
@@ -158,8 +152,8 @@
             </div>
         </div>
     </div>
-    <div class="modal" id="busqueda" class="transferencias">
-        <div class="ventanaBusqueda w75por">
+    <div class="modal transferencias" id="busqueda" >
+        <div class="ventanaBusqueda">
             <div class="tituloVentana">
                 <span id="tituloBusqueda">Guias de Remision</span>
                 <div>
@@ -167,7 +161,7 @@
                 </div>
             </div>
             <div class="textoBusqueda">
-                <input type="text" name="txtBuscar" id="txtBuscar" placeholder="Buscar" class="w90por">
+                <input type="text" name="txtBuscar" id="txtBuscar" placeholder="Ej. 0157932 y presione enter para buscar">
                 <button type="button" class="boton3" id="btnAceptItems">Aceptar</button>
             </div>
             <div class="tablaBusqueda">
@@ -192,7 +186,7 @@
             </div>
         </div>
     </div>
-    <div class="modal" id="transferencias" class="transferencias">
+    <div class="modal transferencias" id="transferencias">
         <div class="ventanaBusqueda">
             <div class="tituloVentana">
                 <span id="tituloBusqueda">Notas de Transferencia</span>
@@ -201,7 +195,7 @@
                 </div>
             </div>
             <div class="textoBusqueda">
-                <input type="text" name="txtBuscarTrans" id="txtBuscarTrans" placeholder="Buscar" class="w90por">
+                <input type="text" name="txtBuscarTrans" id="txtBuscarTrans" placeholder="Ej. 0157932 y presione enter para buscar" class="w90por">
                 <button type="button" class="boton3" id="btnAceptItemsTrans">Aceptar</button>
             </div>
             <div class="tablaBusqueda">
@@ -341,7 +335,7 @@
             <div class="filtros-container">
                     <div class="filtro-grupo">
                         <label for="tipo">Guia N°. </label>
-                        <input type="text" id="guiaSearch" name="guiaSearch" class="form-control">
+                        <input type="text" id="guiaSearch" name="guiaSearch" class="form-control" >
                     </div>
                     <div class="filtro-grupo">
                         <label for="costosSearch">Centro de Costos: </label>
@@ -351,7 +345,7 @@
                     </div>
                     <div class="filtro-grupo">
                         <label for="mes">Mes</label>
-                        <select name="mesSearch" id="mesSearch" class="form-control">
+                        <select name="mesSearch" id="mesSearch" value= "<?php echo date("n")?>" class="form-control">
                             <option value="-1">Mes</option>
                             <option value="1">Enero</option>
                             <option value="2">Febrero</option>
