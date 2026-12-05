@@ -330,6 +330,17 @@ $(function(){
             function (data, textStatus, jqXHR) {
                 $("#transferencias tbody").empty();
 
+                data.datos.forEach(item=>{
+                    let tr = `<tr class="pointer" data-indice="${item.idreg}">
+                                    <td class="textoCentro">'.$rs['nro_nota'].'</td>
+                                    <td class="textoCentro">'.$rs['cnumguia'].'</td>
+                                    <td class="textoCentro">'.$rs['ftraslado'].'</td>
+                                    <td class="pl20px">'.$rs['almacen_origen'].'</td>
+                                    <td class="pl20px">'.$rs['almacen_destino'].'</td>
+                                    <td class="pl20px">'.$rs['cc_origen'].'</td>
+                                    <td class="textoCentro">'.$rs['anio'].'</td>
+                                </tr>`;
+                })
 
                 $("#transferencias").fadeIn();
 
