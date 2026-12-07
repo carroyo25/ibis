@@ -22,18 +22,17 @@ $(function(){
 
         $("#tablaDetalles tbody").empty();
 
-        /*$("#tablaDetalles tbody").empty().append(`<tr>
-                                        <td colspan="17" class="textoCentro"><i class="fa-solid fa-spinner fa-spin"></i></td>
-                                    </tr>`);*/
-
         $(".primeraBarra").css("background","#0078D4");
         $(".primeraBarra span").text("Datos Generales");
+
+        $("#updateDocument").prop('disabled', false).css("cursor","pointer");
 
         $("#formProceso input[type='hidden']").each(function(){
             $(this).val("");
         });
 
         $("#codigo_recepcion").val($("#id_user").val());
+        $(".lista").fadeOut();
 
         accion = 'n';
 
@@ -42,6 +41,8 @@ $(function(){
 
     $("#tablaPrincipal tbody").on("click","tr", function (e) {
         e.preventDefault();
+
+        $(".lista").fadeOut();
 
         $.post(RUTA+"registros/registroID",{id:$(this).data("indice")},
             function (data, textStatus, jqXHR) {
@@ -74,6 +75,8 @@ $(function(){
                 accion = "u";
                 grabado = true;
                 $("#proceso").fadeIn();
+                $("#updateDocument").prop('disabled', true).css("cursor","not-allowed");
+
             },
             "json"
         );
@@ -84,6 +87,7 @@ $(function(){
     $("#closeProcess").click(function (e) { 
         e.preventDefault();
 
+        $(".lista").fadeOut();
         $("#proceso").fadeOut();
 
         return false;
@@ -332,15 +336,17 @@ $(function(){
 
                 data.datos.forEach(item=>{
                     let tr = `<tr class="pointer" data-indice="${item.idreg}">
-                                    <td class="textoCentro">'.$rs['nro_nota'].'</td>
-                                    <td class="textoCentro">'.$rs['cnumguia'].'</td>
-                                    <td class="textoCentro">'.$rs['ftraslado'].'</td>
-                                    <td class="pl20px">'.$rs['almacen_origen'].'</td>
-                                    <td class="pl20px">'.$rs['almacen_destino'].'</td>
-                                    <td class="pl20px">'.$rs['cc_origen'].'</td>
-                                    <td class="textoCentro">'.$rs['anio'].'</td>
+                                    <td class="textoCentro"><strong>${item.nro_nota}</strong></td>
+                                    <td class="textoCentro">${item.cnumguia || ''}</td>
+                                    <td class="textoCentro">${item.ftraslado}</td>
+                                    <td class="pl20px">${item.almacen_origen}</td>
+                                    <td class="pl20px">${item.almacen_destino}</td>
+                                    <td class="pl20px">${item.cc_origen || ''}</td>
+                                    <td class="textoCentro">${item.anio}</td>
                                 </tr>`;
-                })
+
+                    $("#transferencias tbody").append(tr);
+                });
 
                 $("#transferencias").fadeIn();
 
@@ -372,6 +378,9 @@ $(function(){
                 $("#codigo_almacen_origen").val(data.cabecera[0].codigo_almacen_origen);
                 $("#codigo_almacen_destino").val(data.cabecera[0].codigo_almacen_destino);
                 $("#guia").val(data.cabecera[0].cnumguia);
+
+                $("#costos").val(data.cabecera[0].proyecto);
+                $("#codigo_costos").val(data.cabecera[0].idcc);
 
                 $("#tablaDetalles tbody")
                     .empty()
@@ -436,6 +445,7 @@ $(function(){
                         $(".primeraBarra span").text('Datos Generales ... Grabado');
 
                         $("#esperar,#pregunta,#proceso").css({"display":"none"});
+                        $("#updateDocument").prop('disabled', true).css("cursor",":not-allowed");
 
                     }else {
                         mostrarMensaje("Hubo un problema con el registro","mensaje_error");
@@ -638,9 +648,6 @@ $(function(){
             console.log(error.message);
         }
     }
-
-    
-
 })
 
 detalles = () =>{

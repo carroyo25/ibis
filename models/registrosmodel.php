@@ -582,13 +582,15 @@
                                                         YEAR(alm_transfercab.ftraslado) as anio
                                                     FROM
                                                         tb_almausu
-                                                        INNER JOIN alm_transfercab ON tb_almausu.nalmacen = alm_transfercab.almdestino
-                                                        INNER JOIN tb_almacen AS origen ON alm_transfercab.almorigen = origen.ncodalm
-                                                        INNER JOIN tb_almacen AS destino ON alm_transfercab.almdestino = destino.ncodalm
-                                                        INNER JOIN tb_proyectos ON alm_transfercab.idcc = tb_proyectos.nidreg 
+                                                        LEFT JOIN alm_transfercab ON tb_almausu.nalmacen = alm_transfercab.almdestino
+                                                        LEFT JOIN tb_almacen AS origen ON alm_transfercab.almorigen = origen.ncodalm
+                                                        LEFT JOIN tb_almacen AS destino ON alm_transfercab.almdestino = destino.ncodalm
+                                                        LEFT JOIN tb_proyectos ON alm_transfercab.idcc = tb_proyectos.nidreg 
                                                     WHERE
                                                         tb_almausu.nflgactivo = 1 
                                                         AND tb_almausu.id_cuser = :id
+                                                        AND alm_transfercab.ftraslado >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)
+                                                        AND alm_transfercab.nestado != 0
                                                     ORDER BY alm_transfercab.idreg DESC");
                 $sql->execute(['id'=>$_SESSION["iduser"]]);
                 
@@ -618,11 +620,13 @@
                                                     almacen_destino.ncodalm AS codigo_almacen_destino,
                                                     alm_transfercab.idreg,
                                                     alm_transfercab.ftraslado,
-                                                    alm_transfercab.cnumguia  
+                                                    alm_transfercab.cnumguia,
+                                                    UPPER(CONCAT_WS(' ',p.ccodproy,p.cdesproy)) AS proyecto  
                                                 FROM
                                                     alm_transfercab
-                                                    INNER JOIN tb_almacen AS almacen_origen ON alm_transfercab.almorigen = almacen_origen.ncodalm
-                                                    INNER JOIN tb_almacen AS almacen_destino ON alm_transfercab.almdestino = almacen_destino.ncodalm 
+                                                    LEFT JOIN tb_almacen AS almacen_origen ON alm_transfercab.almorigen = almacen_origen.ncodalm
+                                                    LEFT JOIN tb_almacen AS almacen_destino ON alm_transfercab.almdestino = almacen_destino.ncodalm
+                                                    LEFT JOIN tb_proyectos AS p ON p.nidreg = alm_transfercab.idcc
                                                 WHERE
                                                     alm_transfercab.idreg = :idx 
                                                     AND alm_transfercab.nflgactivo = 1");

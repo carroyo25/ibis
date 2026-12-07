@@ -544,7 +544,7 @@
             }
         }
 
-        public function subirArchivos($codigo,$adjuntos){
+        public function subirArchivosOrden($codigo,$adjuntos){
             $countfiles = count( $adjuntos);
 
             for( $i=0;$i<$countfiles;$i++ ){
