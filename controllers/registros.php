@@ -114,5 +114,9 @@
                 ]);
             }
         }
+
+        function agregaFila(){
+            echo json_encode($this->model->agregarFila($_POST['indice']));
+        }
     }
 ?>

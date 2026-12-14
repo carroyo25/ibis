@@ -172,7 +172,7 @@
                             <th>Fecha</th>
                             <th>Origen</th>
                             <th>Destino</th>
-                            <th>Costos/Proyecto</th>
+                            <th>Proyecto Origen</th>
                             <th>Año</th>
                             <th>Guia</th>
                             <th>RS</th>
@@ -207,7 +207,7 @@
                             <th>Fecha</th>
                             <th>Origen</th>
                             <th>Destino</th>
-                            <th>Costos/Proyecto Origen</th>
+                            <th>Proyecto Origen</th>
                             <th>Año</th>
                         </tr>
                     </thead>
@@ -315,11 +315,22 @@
         </div>
     </div>
     <div class="modal" id="pregunta">
-        <div class="ventanaPregunta">
-            <h3>¿ Registrar los items ?</h3>
-            <div>
-                <button type="button" id="btnAceptarPregunta">Si</button>
-                <button type="button" id="btnCancelarPregunta">Cancelar</button>
+        <div class="modalWrap">
+            <div class="ventanaWrapPregunta">
+                <!-- ICONO -->
+                <span class="modal-icon">🃏</span>
+                
+                <!-- TÍTULO -->
+                <h2 class="modal-title">Registro de Almacen</h2>
+                <!-- SUBTÍTULO -->
+                <p class="modal-subtitle">
+                    ¿Los <strong><span>datos registrados</span></strong> son correctos?
+                </p>
+                 <!-- BOTONES -->
+                <div class="modal-actions">
+                    <button class="btn-modal accept" id="btnAceptarPregunta">✅ Aceptar</button>
+                    <button class="btn-modal cancel" id="btnCancelarPregunta">❌ Cancelar</button>
+                </div>
             </div>
         </div>
     </div>

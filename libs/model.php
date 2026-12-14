@@ -5841,7 +5841,7 @@
             }  
         }
 
-        /*ACTUALIZAIONES PARA LOS SELECTS*/
+        /*ACTUALIZACIONES PARA LOS SELECTS*/
         public function grupos_listado(){
             try{
                 $docData = [];
@@ -5902,6 +5902,7 @@
             }
         }
 
+        // ============ CONTAR ADJUNTOS ============
         public function verDocumentosAdjuntos($id,$modulo){
             try {
                 $sql = $this->db->connect()->prepare("SELECT 
@@ -5947,8 +5948,7 @@
                 ];
             }
         }
-
-        // ============ CONTAR ADJUNTOS ============
+        
         private function contarAdjuntosOS($codigo, $modulo){
             try {
                 $sql = $this->db->connect()->prepare("SELECT COUNT(*) as total 

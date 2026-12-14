@@ -781,7 +781,7 @@ async function permisosUsuario() {
 }
 
 // ===== GENERAR PAGINADOR =====
-  function paginador(ftotal,ftotalPaginas,fpagina){
+function paginador(ftotal,ftotalPaginas,fpagina){
         const total = ftotal || 0;
         const totalPaginas = ftotalPaginas || Math.ceil(total / 10) || 1;
         const paginaActual = fpagina || 1;
@@ -843,10 +843,10 @@ async function permisosUsuario() {
 
         pag += `</div></div>`;
         $("#paginador").html(pag);
-  }
+}
 
-  // Función para realizar paginación después de la carga de datos
-  function iniciarPaginadorCargoPlan() {
+// Función para realizar paginación después de la carga de datos
+function iniciarPaginadorCargoPlan() {
     const content = document.querySelector(".itemsCargoPlanner");
     let itemsPerPage = 100; // Valor por defecto
     let currentPage = 0;
@@ -985,9 +985,9 @@ async function permisosUsuario() {
     // Inicializar la paginación
     createPageButtons();
     showPage(currentPage); // Mostrar la primera página
-  }
+}
 
-  function procesarArchivos(files) {
+function procesarArchivos(files) {
     const lista = document.getElementById('listaArchivos');
     console.log('Procesando archivos:', files.length);
 

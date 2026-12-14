@@ -1,6 +1,7 @@
 $(function(){
     let accion = "";
     let tipoMovimiento = 0;  //guia remision  = 1, transferencias = 2
+    let ultimo_indice;
 
     let str = $("#formConsulta").serialize();
 
@@ -89,7 +90,7 @@ $(function(){
 
         $(".lista").fadeOut();
         $("#proceso").fadeOut();
-
+        
         return false;
     });
 
@@ -440,12 +441,37 @@ $(function(){
                 function (data, textStatus, jqXHR) {
                     if (data.estado){
                         mostrarMensaje("Ingreso correcto","mensaje_correcto");
-                        
-                        $(".primeraBarra").css("background","#819830");
-                        $(".primeraBarra span").text('Datos Generales ... Grabado');
 
                         $("#esperar,#pregunta,#proceso").css({"display":"none"});
                         $("#updateDocument").prop('disabled', true).css("cursor",":not-allowed");
+
+                        ultimo_indice = data.indice;
+
+                        if (accion == 'n'){
+                            const formData = new FormData();
+                            formData.append("indice",ultimo_indice);
+
+                            fetch(RUTA+'registros/agregaFila',{
+                                method:'POST',
+                                body:formData
+                            })
+                            .then(resp => resp.json())
+                            .then(data=>{
+                                const element = data.datos[0];
+
+                                let row = `<tr class="pointer" data-indice="${element.idreg}">
+                                            <td class="textoCentro"><strong>${element.idreg}</strong></td>
+                                            <td class="textoCentro">${element.ffechadoc}</td>
+                                            <td class="pl20px">${element.origen}</td>
+                                            <td class="pl20px">${element.destino}</td>
+                                            <td class="pl20px">${element.costos}</td>
+                                            <td class="textoCentro"><strong>${element.numguia || ''}</strong></td>
+                                            <td class="textoCentro">${element.nreferido || ''}</td>
+                                        </tr>`;
+
+                                $("#tablaPrincipal tbody").prepend(row);
+                            }) 
+                        }
 
                     }else {
                         mostrarMensaje("Hubo un problema con el registro","mensaje_error");
@@ -508,7 +534,7 @@ $(function(){
         this.value = '';
     });
 
-    // ============ SUBIR ARCHIVOS ============
+    // ============ SUBIR ARCHIVOS ( este si debe ir en todos los modulos )============
     $('#subirArchivos').on('click', function () {
         // Buscar archivos con clase 'completado'
         const archivosItems = document.querySelectorAll('#listaArchivos .archivo-item.completado');

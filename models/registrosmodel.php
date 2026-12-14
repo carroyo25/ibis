@@ -387,7 +387,7 @@
 
                 if ($rowCount > 0) {
                     $this->grabarDetalllesIngreso($indice,$detalles,$cabecera['codigo_despacho'],$cabecera['cnumguia'],$tipo);
-                    return array("estado"=>true);
+                    return array("estado"=>true,"indice"=>$indice);
                 }else{
                     return array("estado"=>false);
                 }
@@ -572,26 +572,29 @@
                 $salida = "";
 
                 $sql = $this->db->connect()->prepare("SELECT
-                                                        alm_transfercab.idreg,
-                                                        alm_transfercab.cnumguia,
-                                                        LPAD( alm_transfercab.idreg, 5, 0 ) AS nro_nota,
-                                                        UPPER( origen.cdesalm ) AS almacen_origen,
-                                                        UPPER( destino.cdesalm ) AS almacen_destino,
-                                                        DATE_FORMAT(alm_transfercab.ftraslado,'%d/%m/%Y') AS ftraslado,
-                                                        UPPER(tb_proyectos.cdesproy ) AS cc_origen,
-                                                        YEAR(alm_transfercab.ftraslado) as anio
-                                                    FROM
-                                                        tb_almausu
-                                                        LEFT JOIN alm_transfercab ON tb_almausu.nalmacen = alm_transfercab.almdestino
-                                                        LEFT JOIN tb_almacen AS origen ON alm_transfercab.almorigen = origen.ncodalm
-                                                        LEFT JOIN tb_almacen AS destino ON alm_transfercab.almdestino = destino.ncodalm
-                                                        LEFT JOIN tb_proyectos ON alm_transfercab.idcc = tb_proyectos.nidreg 
-                                                    WHERE
-                                                        tb_almausu.nflgactivo = 1 
-                                                        AND tb_almausu.id_cuser = :id
-                                                        AND alm_transfercab.ftraslado >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)
-                                                        AND alm_transfercab.nestado != 0
-                                                    ORDER BY alm_transfercab.idreg DESC");
+                                                        t.idreg,
+                                                        t.cnumguia,
+                                                        LPAD(t.idreg, 5, '0') AS nro_nota,
+                                                        UPPER(o.cdesalm)       AS almacen_origen,
+                                                        UPPER(d.cdesalm)       AS almacen_destino,
+                                                        DATE_FORMAT(t.ftraslado, '%d/%m/%Y') AS ftraslado,
+                                                        UPPER(p.cdesproy)      AS cc_origen,
+                                                        YEAR(t.ftraslado)      AS anio
+                                                    FROM alm_transfercab t
+                                                    INNER JOIN tb_almacen o ON t.almorigen  = o.ncodalm
+                                                    INNER JOIN tb_almacen d ON t.almdestino = d.ncodalm
+                                                    LEFT  JOIN tb_proyectos p ON t.idcc = p.nidreg
+                                                    WHERE t.ftraslado >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)
+                                                    AND t.nestado > 0
+                                                    AND EXISTS (
+                                                            SELECT 1
+                                                            FROM tb_almausu u
+                                                            WHERE u.nalmacen   = t.almdestino
+                                                            AND u.nflgactivo = 1
+                                                            AND u.id_cuser   = :id
+                                                    )
+                                                    ORDER BY t.idreg DESC");
+
                 $sql->execute(['id'=>$_SESSION["iduser"]]);
                 
                 $result = $sql->fetchAll(PDO::FETCH_ASSOC);
@@ -931,6 +934,45 @@
             } catch (PDOException $th) {
                 echo "Error: ".$th->getMessage();
                 return false;
+            }
+        }
+
+        public function agregarFila($indice){
+            try {
+                $sql=$this->db->connect()->prepare("SELECT
+                                                    alm_cabexist.idreg,
+                                                    alm_cabexist.idcostos,
+                                                    alm_cabexist.iddespacho,
+                                                    DATE_FORMAT( alm_cabexist.ffechadoc, '%d/%m/%Y' ) AS ffechadoc,
+                                                    alm_cabexist.idautoriza,
+                                                    alm_cabexist.idrecepciona,
+                                                    alm_cabexist.numguia,
+                                                    alm_cabexist.nreferido,
+                                                    alm_cabexist.ncodalm1,
+                                                    alm_cabexist.ncodalm2,
+                                                    UPPER( origen.cdesalm ) AS origen,
+                                                    UPPER( destino.cdesalm ) AS destino,
+                                                    UPPER(CONCAT_WS( ' ', tb_proyectos.ccodproy, tb_proyectos.cdesproy )) AS costos 
+                                                FROM
+                                                    alm_cabexist
+                                                    LEFT JOIN tb_almacen AS origen ON alm_cabexist.ncodalm1 = origen.ncodalm
+                                                    LEFT JOIN tb_almacen AS destino ON alm_cabexist.ncodalm2 = destino.ncodalm
+                                                    LEFT JOIN tb_proyectos ON alm_cabexist.idcostos = tb_proyectos.nidreg
+                                                WHERE alm_cabexist.idreg = :idx");
+
+                $sql->execute(["idx"=>$indice]);
+
+                $result = $sql->fetchAll(PDO::FETCH_ASSOC);
+
+                return [
+                    'success' => true,
+                    'datos' => $result
+                ];
+            } catch (PDOException $th) {
+                return [
+                    'success' => false,
+                    'message' => 'Error en el listado: ' . $th->getMessage()
+                ];
             }
         }
     }
