@@ -616,7 +616,7 @@
                 $sql=$this->db->connect()->prepare("SELECT
                                                     alm_transfercab.almorigen,
                                                     alm_transfercab.almdestino,
-                                                    alm_transfercab.idcc,
+                                                    alm_transfercab.idcd,
                                                     UPPER( almacen_origen.cdesalm ) AS descripcion_origen,
                                                     UPPER( almacen_destino.cdesalm ) AS descripcion_destino,
                                                     almacen_origen.ncodalm AS codigo_almacen_origen,
@@ -629,7 +629,7 @@
                                                     alm_transfercab
                                                     LEFT JOIN tb_almacen AS almacen_origen ON alm_transfercab.almorigen = almacen_origen.ncodalm
                                                     LEFT JOIN tb_almacen AS almacen_destino ON alm_transfercab.almdestino = almacen_destino.ncodalm
-                                                    LEFT JOIN tb_proyectos AS p ON p.nidreg = alm_transfercab.idcc
+                                                    LEFT JOIN tb_proyectos AS p ON p.nidreg = alm_transfercab.idcd
                                                 WHERE
                                                     alm_transfercab.idreg = :idx 
                                                     AND alm_transfercab.nflgactivo = 1");

@@ -8,59 +8,74 @@
             parent::__construct();
         }
 
-        public function listarPedidosAtendidos(){
+        public function listarTransferencias($parametros){
             try {
-                $salida = "";
+                $guia = $parametros['guia'] == ""  ? "%" : "%".$parametros['guia']."%";
+                $cc   = $parametros['costos'] == -1 ? "%" : "%".$parametros['costos']."%";
+                $nota = $parametros['nota'] == ""  ? "%" : "%".$parametros['nota']."%";
+
+                $anio = $parametros['anio'] == ''  ? (int) date("Y") : (int)$parametros['anio'];
+                $mes  = $parametros['mes']  == -1  ? (int) date("m") : (int)$parametros['mes'];
+
+                // Rango de fechas: [inicio, fin)
+                $inicio = sprintf('%04d-%02d-01', $anio, $mes);
+                $fin    = date('Y-m-d', strtotime($inicio . ' +1 month'));
+
                 $sql = $this->db->connect()->prepare("SELECT
-                                                            tb_costusu.id_cuser,
-                                                            alm_transfercab.almorigen,
-                                                            alm_transfercab.almdestino,
-                                                            alm_transfercab.idreg,
-                                                            alm_transfercab.ftraslado,
-                                                            alm_transfercab.cnumguia,
-                                                            UPPER( c_origen.cdesproy ) AS origen_cc,
-                                                            UPPER( c_destino.cdesproy ) AS destino_cc,
-                                                            tb_pedidocab.nrodoc 
-                                                        FROM
-                                                            tb_costusu
-                                                            INNER JOIN alm_transfercab ON tb_costusu.ncodproy = alm_transfercab.idcc
-                                                            INNER JOIN tb_almacen AS origen ON alm_transfercab.almorigen = origen.ncodalm
-                                                            INNER JOIN tb_almacen AS destino ON alm_transfercab.almdestino = destino.ncodalm
-                                                            INNER JOIN tb_proyectos AS c_origen ON alm_transfercab.idcc = c_origen.nidreg
-                                                            INNER JOIN tb_proyectos AS c_destino ON alm_transfercab.idcd = c_destino.nidreg
-                                                            LEFT JOIN alm_transferdet ON alm_transfercab.idreg = alm_transferdet.idtransfer
-                                                            INNER JOIN tb_pedidodet ON alm_transferdet.iddetped = tb_pedidodet.iditem
-                                                            INNER JOIN tb_pedidocab ON tb_pedidodet.idpedido = tb_pedidocab.idreg 
-                                                        WHERE
-                                                            tb_costusu.nflgactivo = 1 
-                                                            AND alm_transfercab.nflgactivo = 1 
-                                                            AND tb_costusu.id_cuser = :user
-                                                            
-                                                        AND tb_pedidocab.nrodoc LIKE '%'
-                                                        GROUP BY
-                                                            idreg
-                                                        ORDER BY
-                                                            alm_transfercab.idreg DESC ");
-                $sql->execute(["user"=>$_SESSION['iduser']]);
-                $rowCount = $sql->rowCount();
+                        tb_costusu.id_cuser,
+                        alm_transfercab.almorigen,
+                        alm_transfercab.almdestino,
+                        alm_transfercab.idreg,
+                        DATE_FORMAT(alm_transfercab.ftraslado,'%d/%m/%Y') AS ftraslado,
+                        alm_transfercab.cnumguia,
+                        UPPER(c_origen.cdesproy)  AS origen_cc,
+                        UPPER(c_destino.cdesproy) AS destino_cc,
+                        LPAD((
+                            SELECT tb_pedidocab.nrodoc
+                            FROM alm_transferdet
+                            INNER JOIN tb_pedidodet ON alm_transferdet.iddetped = tb_pedidodet.iditem
+                            INNER JOIN tb_pedidocab ON tb_pedidodet.idpedido  = tb_pedidocab.idreg
+                            WHERE alm_transferdet.idtransfer = alm_transfercab.idreg
+                            LIMIT 1
+                        ), 6, 0) AS nrodoc
+                    FROM tb_costusu
+                    INNER JOIN alm_transfercab ON tb_costusu.ncodproy = alm_transfercab.idcc
+                    LEFT JOIN tb_almacen   AS origen    ON alm_transfercab.almorigen  = origen.ncodalm
+                    LEFT JOIN tb_almacen   AS destino   ON alm_transfercab.almdestino = destino.ncodalm
+                    LEFT JOIN tb_proyectos AS c_origen  ON alm_transfercab.idcc = c_origen.nidreg
+                    LEFT JOIN tb_proyectos AS c_destino ON alm_transfercab.idcd = c_destino.nidreg
+                    WHERE tb_costusu.nflgactivo = 1
+                    AND alm_transfercab.nflgactivo = 1
+                    AND alm_transfercab.idcc     LIKE :costos
+                    AND alm_transfercab.cnumguia LIKE :guia
+                    AND alm_transfercab.ftraslado >= :f1
+                    AND alm_transfercab.ftraslado <  :f2
+                    AND alm_transfercab.idreg    LIKE :nota
+                    AND tb_costusu.id_cuser = :user
+                    ORDER BY alm_transfercab.idreg DESC
+                ");
 
-                if ($rowCount > 0) {
-                    while ($rs = $sql->fetch()) {
-                        $salida .='<tr class="pointer" data-indice="'.$rs['idreg'].'" data-guia="'.$rs['cnumguia'].'">
-                                        <td class="textoCentro">'.str_pad($rs['idreg'],4,0,STR_PAD_LEFT).'</td>
-                                        <td class="textoCentro">'.date("d/m/Y", strtotime($rs['ftraslado'])).'</td>
-                                        <td class="pl20px">'.$rs['origen_cc'].'</td>
-                                        <td class="pl20px">'.$rs['destino_cc'].'</td>
-                                        <td class="pl20px">'.$rs['cnumguia'].'</td>
-                                        <td class="pl20px">'.str_pad($rs['nrodoc'],6,0,STR_PAD_LEFT).'</td>
-                                    </tr>';
-                    }
-                }
+                $sql->execute([
+                    "user"   => $_SESSION['iduser'],
+                    "costos" => $cc,
+                    "guia"   => $guia,
+                    "f1"     => $inicio,
+                    "f2"     => $fin,
+                    "nota"   => $nota
+                ]);
 
-                return $salida;
+                $result = $sql->fetchAll(PDO::FETCH_ASSOC);
+
+                return [
+                    'success' => true,
+                    'datos'   => $result
+                ];
+
             } catch (PDOException $th) {
-                echo $th->getMessage();
-                return false;
+                return [
+                    'success' => false,
+                    'message' => 'Error en el listado: ' . $th->getMessage()
+                ];
             }
         }
 
@@ -79,7 +94,7 @@
                                                         alm_transfercab.almdestino,
                                                         alm_transfercab.ftraslado,
                                                         alm_transfercab.cnumguia,
-                                                         alm_transfercab.movalma,
+                                                        alm_transfercab.movalma,
                                                         tb_user.cnombres,
                                                         UPPER( almacenOrigen.cdesalm ) AS origen,
                                                         UPPER( almacenDestino.cdesalm ) AS destino,
@@ -103,8 +118,7 @@
                                                         LEFT JOIN tb_parametros AS movimientos ON alm_transfercab.movalma = movimientos.nidreg 
                                                     WHERE
                                                         alm_transfercab.idreg = :id 
-                                                        AND alm_transfercab.nflgactivo = 1
-                                                        AND YEAR(alm_transfercab.reg) = YEAR(NOW)");
+                                                        AND alm_transfercab.nflgactivo = 1");
                 
                 $sql->execute(["id"=>$id]);
                 $rowCount = $sql->rowCount();
@@ -146,7 +160,7 @@
                                                     FORMAT(tb_pedidodet.cant_atend,2) AS cant_atend,
                                                     alm_transferdet.nflgactivo,
                                                     tb_unimed.cabrevia,
-                                                    LPAD(tb_pedidocab.nrodoc,3,0) AS pedido  
+                                                    LPAD(tb_pedidocab.nrodoc,6,0) AS pedido  
                                                 FROM
                                                     alm_transferdet
                                                     INNER JOIN cm_producto ON alm_transferdet.idcprod = cm_producto.id_cprod
@@ -172,15 +186,15 @@
                                             data-idx="'.$rs['iditem'].'">
                                         <td class="textoCentro">'.str_pad($item++,3,0,STR_PAD_LEFT).'</td>
                                         <td class="textoCentro">'.$rs['ccodprod'].'</td>
-                                        <td class="pl20px">'.$rs['producto'].'</td>
+                                        <td class="pl20px" title="'.$rs['producto'].'"><span>'.$rs['producto'].'</span></td>
                                         <td class="textoCentro">'.$rs['cabrevia'].'</td>
                                         <td class="textoDerecha">'.$rs['cant_atend'].'</td>
-                                        <td class="textoDerecha">'.$rs['cant_orden'].'</td>
-                                        <td><input type="text" class="textoDerecha" value="'.$rs['ncanti'].'" readonly></td>
+                                        <td class="textoDerecha"></td>
+                                        <td class="textoDerecha">'.$rs['ncanti'].'</td>
                                         <td></td>
                                         <td></td>
                                         <td></td>
-                                        <td><textarea readonly>'.$rs['cobserva'].'</textarea></td>
+                                        <td><span title="'.$rs['cobserva'].'">'.$rs['cobserva'].'</span></td>
                                         <td class="textoCentro">'.$rs['pedido'].'</td>
                                     </tr>';
                     }

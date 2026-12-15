@@ -381,7 +381,7 @@ $(function(){
                 $("#guia").val(data.cabecera[0].cnumguia);
 
                 $("#costos").val(data.cabecera[0].proyecto);
-                $("#codigo_costos").val(data.cabecera[0].idcc);
+                $("#codigo_costos").val(data.cabecera[0].idcd);
 
                 $("#tablaDetalles tbody")
                     .empty()

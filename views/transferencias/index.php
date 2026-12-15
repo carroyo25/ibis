@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="<?php echo constant('URL'); ?>public/css/cargoplan.css">
+    <link rel="stylesheet" href="<?php echo constant('URL'); ?>public/css/bienes.css">
+    <link rel="stylesheet" href="<?php echo constant('URL'); ?>public/css/forms.css">
+    <link rel="stylesheet" href="<?php echo constant('URL'); ?>public/css/dialogos.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <title>Document</title>
 </head>
 <body>
@@ -20,7 +25,7 @@
         </div>
     </div>
     <div class="modal" id="proceso">
-        <div class="ventanaProceso tamanioProceso">
+        <div class="ventanaProceso">
             <div class="cabezaProceso">
                 <form action="#" id="formProceso" autocomplete="off">
                     <input type="hidden" name="codigo_costos_origen" id="codigo_costos_origen">
@@ -47,34 +52,37 @@
                     <div class="barraOpciones primeraBarra" id="barra_notifica">
                         <span>Datos Generales</span>
                         <div>
-                            <button type="button" id="importRequest" title="Importar Pedido" class="boton3">
+                            <button type="button" id="importRequest" title="Importar Pedido" class="btn-moderno btn-primary">
                                 <i class="fab fa-wpexplorer"></i> Importar Pedido
                             </button>
-                            <button type="button" id="preview" title="Vista Previa" class="boton3">
+                            <button type="button" id="preview" title="Vista Previa" class="btn-moderno btn-primary">
                                 <i class="far fa-file-pdf"></i> Vista Previa
                             </button>
-                            <button type="button" id="saveRegister" title="Grabar Registro" class="boton3">
+                            <button type="button" id="saveRegister" title="Grabar Registro" class="btn-moderno btn-primary">
                                 <i class="fas fa-save"></i> Grabar Registro
                             </button>
-                            <button type="button" id="closeProcess" title="Cerrar" class="boton3">
+                            <button type="button" id="anulRegister" title="Anular Registro" class="btn-moderno btn-danger">
+                                <i class="fas fa-save"></i> Anular Registro
+                            </button>
+                            <button type="button" id="closeProcess" title="Cerrar" class="btn-cerrar">
                                 <i class="fas fa-window-close"></i>
                             </button>
                         </div>
                     </div>
                     <div class="dataProceso_2">
                         <div class="seccion_izquierda">
-                            <div class="column4_55">
-                                <div class="column2_3957">
+                            <div class="col-doble">
+                                <div class="col">
                                     <label for="Fecha Emite">Fecha :</label>
                                     <input type="date" name="fecha" id="fecha" class="cerrarLista" value="<?php echo date("Y-m-d");?>" readonly>
                                 </div>
-                                <div class="column2_46">
+                                <div class="col">
                                     <label for="numero">Numero :</label>
                                     <input type="text" name="numero" id="numero" class="cerrarLista textoDerecha pr20px" readonly>
                                 </div>
                             </div>
                             
-                            <div class="column2">
+                            <div class="col">
                                 <label for="aprueba">Aprueba:</label>
                                 <input type="text" name="aprueba" id="aprueba" class="mostrarLista busqueda" placeholder="Elija opción"
                                         readonly>
@@ -87,8 +95,8 @@
                         </div>
                         
                         <div class="seccion_medio">
-                            <div class="column2">
-                                <label for="corigen">CCostos Origen:</label>
+                            <div class="col">
+                                <label for="corigen">Origen:</label>
                                 <input type="text" name="corigen" id="corigen" class="mostrarLista busqueda" placeholder="Elija una opcion">
                                 <div class="lista" id="listaCostosOrigen">
                                    <ul>
@@ -96,8 +104,8 @@
                                    </ul> 
                                 </div>
                             </div>
-                            <div class="column2">
-                                <label for="cdestino">CCostos Destino:</label>
+                            <div class="col">
+                                <label for="cdestino">Destino:</label>
                                 <input type="text" name="cdestino" id="cdestino" class="mostrarLista busqueda" placeholder="Elija una opcion">
                                 <div class="lista" id="listaCostosDestino">
                                    <ul>
@@ -107,7 +115,7 @@
                             </div>
                         </div>
                         <div class="seccion_derecha">
-                            <div class="column2">
+                            <div class="col">
                                 <label for="tipo">Tipo Mov.:</label>
                                 <input type="text" name="tipo" id="tipo" class="mostrarLista busqueda" placeholder="Elija opción" readonly>
                                 <div class="lista" id="listaMovimiento">
@@ -116,8 +124,8 @@
                                    </ul> 
                                 </div>
                             </div>
-                            <div class="column4_55">
-                                <div class="column2">
+                            <div class="col-doble">
+                                <div class="col">
                                     <label for="movimiento">Mov Almacen:</label>
                                     <input type="text" name="movimiento" id="movimiento" class="mostrarLista busqueda" placeholder="Elija opción"  readonly>
                                     <div class="lista" id="listaCriterio">
@@ -126,7 +134,7 @@
                                         </ul> 
                                     </div>
                                 </div>
-                                <div class="column2">
+                                <div class="col">
                                     <label for="estado">Estado:</label>
                                     <input type="text" name="estado" id="estado" class="textoCentro estado w100por procesando" readonly value="EN PROCESO">
                                 </div>
@@ -136,27 +144,27 @@
                     <div class="barraOpciones">
                         <span>Detalles</span>
                         <div>
-                            <button type="button" id="guiaRemision" title="Guia de Remision" class="cerrarLista boton3">
+                            <button type="button" id="guiaRemision" title="Guia de Remision" class="cerrarLista btn-moderno btn-primary">
                                 <i class="fas fa-upload"></i> Guia de Remision
                             </button>
                         </div>
                     </div>
                     <div class="tablaInterna mininoTablaInterna">
-                        <table class="tabla" id="tablaDetalles">
+                        <table class="tablaNewDesing" id="tablaDetalles">
                             <thead>
                                 <tr class="stickytop">
-                                    <th class="">Item</th>
-                                    <th class="">Codigo</th>
-                                    <th width="45%">Descripcion</th>
-                                    <th class="">Unidad</th>
-                                    <th width="7%" class="">Cantidad</br>Referida<br>Almacen</th>
-                                    <th width="7%">Cantidad</br>Atendida</th>
-                                    <th width="7%">Cantidad </br>Transferida</th>
-                                    <th width="7%">Fecha</br>Vencimiento</th>
-                                    <th width="7%">Condicion</th>
-                                    <th width="7%">Stock</th>
-                                    <th width="20%" class="">Observaciones</th>
-                                    <th class="">Pedido</th>
+                                    <th width="50ch">Item</th>
+                                    <th width="110ch">Codigo</th>
+                                    <th width="350ch">Descripcion</th>
+                                    <th width="50ch">UND.</th>
+                                    <th width="100ch">Cant. Referida</th>
+                                    <th width="100ch">Cant. Atendida</th>
+                                    <th width="100ch">Cant. Transferida</th>
+                                    <th width="100ch">Fecha Vencimiento</th>
+                                    <th width="100ch">Condicion</th>
+                                    <th width="100ch">Stock</th>
+                                    <th width="450ch">Observaciones</th>
+                                    <th width="100ch">Pedido</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -517,74 +525,57 @@
         <h1>Nota de Transferencia</h1>
         <div>
             <a href="#" id="nuevoRegistro"><i class="far fa-file"></i><p>Nuevo</p></a>
+            <a href="#" id="verPedidos"><i class="fas fa-business-time"></i><p>Pedidos</p></a>
             <a href="#" id="irInicio"><i class="fas fa-home"></i><p>Inicio</p></a>
         </div>
     </div>
     <div class="barraTrabajo">
         <form action="#" id="formConsulta">
-            <div class="variasConsultas">
-                    <div>
-                        <label for="tipo">Guia N°. </label>
-                        <input type="text" id="guiaSearch" name="guiaSearch">
-                    </div>
-                    <div>
-                        <label for="costosSearch">Centro de Costos: </label>
-                        <select name="costosSearch" id="costosSearch" class="item4">
-                            <?php echo $this->listaCostosSelect ?>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="mes">Mes</label>
-                        <select name="mesSearch" id="mesSearch">
-                            <option value="-1">Mes</option>
-                            <option value="1">Enero</option>
-                            <option value="2">Febrero</option>
-                            <option value="3">Marzo</option>
-                            <option value="4">Abril</option>
-                            <option value="5">Mayo</option>
-                            <option value="6">Junio</option>
-                            <option value="7">Julio</option>
-                            <option value="8">Agosto</option>
-                            <option value="9">Setiembre</option>
-                            <option value="10">Octubre</option>
-                            <option value="11">Noviembre</option>
-                            <option value="12">Diciembre</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="anio">Año :</label>
-                        <input type="number" name="anioSearch" id="anioSearch" value="<?php echo date("Y")?>" class="textoCentro">
-                    </div>
-                    <button type="button" class="boton3" id="btnConsulta">Consultar</button> 
+            <div class="filtros-container">
+                <div class="filtro-grupo">
+                    <label for="tipo">Nota N°. </label>
+                    <input type="text" id="notaSearch" name="notaSearch" class="form-control">
+                </div>
+                <div class="filtro-grupo">
+                    <label for="tipo">Guia N°. </label>
+                    <input type="text" id="guiaSearch" name="guiaSearch" class="form-control">
+                </div>
+                <div class="filtro-grupo">
+                    <label for="costosSearch">Centro de Costos: </label>
+                    <select name="costosSearch" id="costosSearch" class="form-control">
+                        <?php echo $this->listaCostosSelect ?>
+                    </select>
+                </div>
+                <div class="filtro-grupo">
+                    <label for="mes">Mes</label>
+                    <select name="mesSearch" id="mesSearch" class="form-control">
+                        <option value="-1">Mes</option>
+                        <option value="1">Enero</option>
+                        <option value="2">Febrero</option>
+                        <option value="3">Marzo</option>
+                        <option value="4">Abril</option>
+                        <option value="5">Mayo</option>
+                        <option value="6">Junio</option>
+                        <option value="7">Julio</option>
+                        <option value="8">Agosto</option>
+                        <option value="9">Setiembre</option>
+                        <option value="10">Octubre</option>
+                        <option value="11">Noviembre</option>
+                        <option value="12">Diciembre</option>
+                    </select>
+                </div>
+                <div class="filtro-grupo">
+                    <label for="anio">Año :</label>
+                    <input type="number" name="anioSearch" id="anioSearch" value="<?php echo date("Y")?>" class="form-control">
+                </div>
+                <div class="filtro-accion">
+                    <button type="button" class="btn-consultar" id="btnConsulta">Consultar</button>
+                </div> 
             </div>
         </form>
     </div>
     <div>
-        <div class="itemsTablaVertical">
-            <h3>Pedidos por atender</h3>
-            <div>
-                <table id="tablaPrincipalPedidos">
-                    <thead class="stickytop">
-                        <tr>
-                            <th data-idcol="0" class="datafiltro">Num.</th>
-                            <th>Emision</th>
-                            <th>Tipo</th>
-                            <th data-idcol="3" class="datafiltro">Descripción</th>
-                            <th data-idcol="4" class="datafiltro">Centro Costos</th>
-                            <th data-idcol="6">Responsable</th>
-                            <th>Estado</th>
-                            <th>Atencion</th>
-                            <th>...</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php echo $this->listaPedidos;?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <div class="itemsTablaVertical">
-            <h3>Transferencias</h3>
+        <div class="itemsTabla">
             <div>
                 <table id="tablaPrincipal">
                     <thead class="stickytop">
@@ -598,13 +589,17 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <?php echo $this->listaAtencion;?>
+                        
                     </tbody>
                 </table>
             </div>
         </div>
+        <div class="paginador_cp">
+            <div class="pagination">
+            
+            </div>
+        </div>
     </div>
-   
     <script src="<?php echo constant('URL');?>public/js/jquery.js"></script>
     <script src="<?php echo constant('URL');?>public/js/funciones.js?<?php echo constant('VERSION')?>"></script>
     <script src="<?php echo constant('URL');?>public/js/transferencias.js?<?php echo constant('VERSION')?>"></script>

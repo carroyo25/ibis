@@ -2,6 +2,8 @@ $(function(){
     let accion = "u",
         flag=false;
 
+    consultarDatos();
+
     $("#esperar").fadeOut();
 
     $("#tablaPrincipal tbody").on('click','tr', function(e) {
@@ -18,7 +20,6 @@ $(function(){
                 $("#usuario_genera").val(data.cabecera[0].cusuario);
                 $("#numero").val(numero);
                 $("#movimiento").val(data.cabecera[0].movimiento);
-                //$("#fecha").val(ftraslado);
                 $("#corigen").val(data.cabecera[0].costo_origen);
                 $("#cdestino").val(data.cabecera[0].costo_destino);
                 $("#aprueba").val(data.cabecera[0].cnombres);
@@ -99,22 +100,6 @@ $(function(){
         $("form")[1].reset();
 
         document.getElementById("guiaremision").reset();
-
-        /*$.post(RUTA+"salida/actualizaDespachos",
-            function (data, textStatus, jqXHR) {
-                $(".itemsTabla table tbody")
-                    .empty()
-                    .append(data);
-
-                $("#proceso").fadeOut(function(){
-                    grabado = false;
-                    $("form")[0].reset();
-                    $("form")[1].reset();
-                    $("form")[2].reset();
-                });
-            },
-            "text"
-        );*/
         
         $("#proceso").fadeOut();
         return false;
@@ -199,17 +184,6 @@ $(function(){
 
         return false;
     });
-
-    /*$("#tablaDetalles tbody").on('blur','input', function (e) {
-        let ingreso     = parseFloat($(this).val()),
-            atendida    = parseFloat($("#tablaDetalles tbody").find('td').eq(4).text());
-            
-            registrado = ingreso+atendida;
-
-        if ( atendido > ingreso ) {
-            mostrarMensaje('Error en el ingreso','mensaje_error');
-        }
-    });*/
 
     $("#tablaDetalles tbody").on('click','a', function (e) {
         e.preventDefault();
@@ -639,6 +613,60 @@ $(function(){
 
         return false;
     });
+
+    $("#btnConsulta").click(function(e){
+        e.preventDefault();
+
+        consultarDatos();
+
+        return false;
+    });
+
+    function consultarDatos(){
+        try {
+            const formData = new FormData();
+            formData.append('guia',$("#guiaSearch").val());
+            formData.append('costos',$("#costosSearch").val());
+            formData.append('mes',$("#mesSearch").val());
+            formData.append('anio',$("#anioSearch").val());
+            formData.append('nota',$("#notaSearch").val());
+            formData.append('usr',$("#id_user").val());
+
+            $("#tablaPrincipal tbody").empty();
+
+            $("#esperar").fadeIn();
+
+            let indice = 1;
+
+            fetch(RUTA+"transferencias/listaTransferencias",{
+                method:'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                data.datos.forEach(element => {
+                    const tr = document.createElement('tr');
+                    tr.classList.add('pointer');
+                    tr.dataset.indice = element.idreg;
+                    tr.dataset.guia = element.cnumguia;
+                    tr.innerHTML = `<td class="textoCentro"><strong>${element.idreg}</strong></td>
+                                    <td class="pl20px">${element.ftraslado}</td>
+                                    <td class="pl20px"><span title="${element.origen_cc}">${element.origen_cc}</span></td>
+                                    <td class="pl20px"><span title="${element.destino_cc}">${element.destino_cc}</span></td>
+                                    <td class="textoCentro"><strong>${element.cnumguia || ''}</strong></td>
+                                    <td class="textoCentro">${element.nrodoc || ''}</td>`;
+
+                    $("#tablaPrincipal tbody").append(tr);
+                });
+
+                $("#esperar").fadeOut().promise().done(function(e){
+                    iniciarPaginador();
+                });
+            })
+        } catch (error) {
+            mostrarMensaje(error.message,'mensaje_error')
+        }
+    }
 })
 
 suma_atendidos = () => {
