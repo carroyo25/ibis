@@ -4,7 +4,7 @@ $(function(){
 
     consultarDatos();
 
-    $("#esperar").fadeOut();
+    $("#tablaDetalles").enterNavigation({ modo: 'fila' });
 
     $("#tablaPrincipal tbody").on('click','tr', function(e) {
         e.preventDefault();
@@ -217,6 +217,9 @@ $(function(){
             if (verificarCantidadesInput()) throw  new Error("Verifique las cantidades ingresadas");
 
             if ( accion == "n" ) {
+                console.log(result,detalles(false));
+
+                return false;
                 
                 $("#esperar").css("opacity","1").fadeIn();
 
@@ -330,9 +333,7 @@ $(function(){
 
             $.post(RUTA+"transferencias/pedidos", {cc:$("#codigo_costos_destino").val(),pedido:""},
                 function (data, textStatus, jqXHR) {
-                    $("#tablaPedidos tbody")
-                        .empty()
-                        .append(data);
+                    $("#tablaPedidos tbody").empty().append(data);
 
                         $("#pedidos").fadeIn();
                         $("#esperar").fadeOut();
@@ -346,23 +347,66 @@ $(function(){
         return false
     });
 
-    $("#tablaPedidos tbody").on("click","tr", function () {
-        $.post(RUTA+"transferencias/items", {indice:$(this).data('indice'),origen:$("#codigo_costos_origen").val()},
-            function (data, textStatus, jqXHR) {
-                $("#tablaDetalles tbody")
-                    .empty()
-                    .append(data.items);
+    $("#tablaPedidos tbody").on("click", "tr", function () {
+        const indice = $(this).data('indice');
+        const origen = $("#codigo_costos_origen").val();
 
-                if (data.respuesta){
-                    $("#total_items").val(data.total_items);
-                }else{
-                    mostrarMensaje("No hay items marcados para atencion","mensaje_error");
+        $(this).remove();
+
+        $.post(RUTA + "transferencias/items",
+            { indice: indice, origen: origen },
+            function (data) {
+                if (!data.success || !data.datos || !data.datos.length) {
+                    mostrarMensaje("Sin items para este pedido","mensaje_error");
+                    return;
                 }
+
+                data.datos.forEach(item => {
+
+                    const nroItem = $("#tablaDetalles tbody tr").length + 1;
+
+                    const tr = `<tr data-iditem="${item.iditem}"
+                            data-aprobado="${item.cant_aprob ?? 0}"
+                            data-pedido="${item.idpedido}"
+                            data-idprod="${item.idprod}"
+                            data-costos="${item.idcostos}"
+                            data-orden="${item.cant_orden ?? 0}"
+                            data-almacen=""
+                            data-grabado="0"
+                            data-separado="0">
+                            <td class="textoCentro"></td>
+                            <td class="textoCentro"><input type="checkbox" name="swSave" checked></td>
+                            <td>${item.ccodprod}</td>
+                            <td class="pl20px"><span title="${item.cdesprod}">${item.cdesprod}</span></td>
+                            <td class="textoCentro">${item.cabrevia}</td>
+                            <td class="textoCentro"><strong>${Number(item.cant_pedida ?? 0).toFixed(2)}</strong></td>
+                            <td class="textoDerecha">${Number(item.cant_atend ?? 0).toFixed(2)}</td>
+                            <td>
+                                <input type="number" step="any" placeholder="0.00"
+                                    onchange="(function(el){el.value=parseFloat(el.value||0).toFixed(2);})(this)"
+                                    onclick="this.select()">
+                            </td>
+                            <td><input type="date"></td>
+                            <td><input type="text"></td>
+                            <td class="textoDerecha">${Number(item.total_atendido ?? 0).toFixed(2)}</td>
+                            <td><input type="text"></td>
+                            <td class="textoCentro">${item.nrodoc}</td>
+                        </tr>`;
+
+                    $("#tablaDetalles tbody").append(tr);
+                });
+
+                renumerarItems();
+
+                // Aquí podrías llenar el contador de items
+                // $("#totalItems").text(data.total_items);
             },
             "json"
-        );
+        ).fail(function (xhr) {
+            console.error("Error al cargar items:", xhr.responseText);
+        });
     });
-
+    
     $("#tablaDetalles tbody").on('dblclick','tr', function(e) {
         e.preventDefault();
 
@@ -622,6 +666,16 @@ $(function(){
         return false;
     });
 
+    $("#tablaDetalles tbody").on("input", "input[type=number]", function () {
+        const $fila = $(this).closest("tr");
+        const cantidad = parseFloat($(this).val() || 0);
+        const aprobado = parseFloat($fila.data("aprobado") || 0);
+
+        if (cantidad > 0 && cantidad <= aprobado) {
+            $fila.removeClass('fila-error');
+        }
+    });
+
     function consultarDatos(){
         try {
             const formData = new FormData();
@@ -667,6 +721,12 @@ $(function(){
             mostrarMensaje(error.message,'mensaje_error')
         }
     }
+
+    function renumerarItems() {
+        $("#tablaDetalles tbody tr").each(function (i) {
+            $(this).find("td:first").text(i + 1);
+        });
+    }
 })
 
 suma_atendidos = () => {
@@ -683,7 +743,7 @@ suma_atendidos = () => {
     return suma;
 }
 
-detalles = (flag) =>{
+/*detalles = (flag) =>{
     DETALLES = [];
 
     let TABLA = $("#tablaDetalles tbody >tr");
@@ -741,7 +801,101 @@ detalles = (flag) =>{
     })
 
     return DETALLES; 
-}
+}*/
+
+detalles = (flag) => {
+    DETALLES = [];
+
+    let TABLA = $("#tablaDetalles tbody > tr");
+    let hayError = false;
+
+    TABLA.each(function () {
+        // 1) ¿Checkbox marcado?
+        let checked = $(this).find('input[name="swSave"]').is(':checked');
+
+        if (!checked) {
+            return; // no se guarda, pero tampoco es error
+        }
+
+        // Datos
+        let ITEM        = $(this).find('td').eq(0).text(),
+            IDPROD      = $(this).data("idprod"),
+            GRABADO     = $(this).data("grabado"),
+            COSTOS      = $(this).data("costos"),
+            ORIGEN      = $("#codigo_almacen_origen").val(),
+            CANTIDAD    = parseFloat($(this).find('td').eq(7).children().val() || 0),
+            OBSER       = $(this).find('td').eq(11).children().val(),
+            CODIGO      = $(this).find('td').eq(2).text(),
+            UNIDAD      = $(this).find('td').eq(4).text(),
+            DESTINO     = $("#codigo_almacen_destino").val(),
+            DESCRIPCION = $(this).find('td').eq(3).text(),
+            PEDIDO      = $(this).data("pedido"),
+            IDITEM      = $(this).data("iditem"),
+            APROBADO    = $(this).data("aprobado"),
+            COMPRADO    = 0,
+            OBSERVACIONES = $(this).find('td').eq(11).children().val(),
+            NROPEDIDO   = $(this).find('td').eq(12).text(),
+            SEPARADO    = $(this).data("separado"),
+            VENCE       = $(this).find('td').eq(8).find('input[type=date]').val(),
+            CONDICION   = $(this).find('td').eq(9).find('input[type=text]').val(),
+            ATENDIDO    = null;
+
+        // 2) Validar cantidad <= aprobado
+        let tope = parseFloat(APROBADO || 0);
+
+        if (CANTIDAD > tope) {
+            hayError = true;
+            // Opcional: marcar la fila para que el usuario vea cuál falló
+            $(this).addClass('fila-error');
+
+            // Puedes mostrar mensaje por fila o acumular y mostrar al final
+            mostrarMensaje(
+                `Item ${ITEM}: la cantidad (${CANTIDAD}) supera lo aprobado (${tope})`,
+                "mensaje_error"
+            );
+            return; // no guardar este ítem
+        }
+
+        if (CANTIDAD <= 0) {
+            hayError = true;
+            $(this).addClass('fila-error');
+            mostrarMensaje(`Item ${ITEM}: cantidad debe ser mayor a 0`, "mensaje_error");
+            return;
+        }
+
+        // 3) Armar el objeto
+        let item = {};
+        item['item']          = ITEM;
+        item['idprod']        = IDPROD;
+        item['origen']        = ORIGEN;
+        item['cantidad']      = CANTIDAD;
+        item['obser']         = OBSER;
+        item['codigo']        = CODIGO;
+        item['descripcion']   = DESCRIPCION;
+        item['unidad']        = UNIDAD;
+        item['destino']       = DESTINO;
+        item['iditem']        = IDITEM;
+        item['pedido']        = PEDIDO;
+        item['aprobado']      = APROBADO;
+        item['comprado']      = COMPRADO;
+        item['costos']        = COSTOS;
+        item['nropedido']     = NROPEDIDO;
+        item['separado']      = SEPARADO;
+        item['atendido']      = ATENDIDO;
+        item['vence']         = VENCE;
+        item['condicion']     = CONDICION;
+        item['observaciones'] = OBSERVACIONES;
+
+        DETALLES.push(item);
+    });
+
+    // Si hubo error, retornar array vacío o null (según cómo uses la función)
+    if (hayError) {
+        return []; // o return null;  → el que llama debe saber que falló
+    }
+
+    return DETALLES;
+};
 
 verificarCantidadesInput = () =>{
     let TABLA = $("#tablaDetalles tbody >tr"),

@@ -219,6 +219,7 @@
 
 .tablaInterna{
     height: 30vh !important;
+    overflow: auto;
 }
 
 /* =========================================
@@ -611,4 +612,13 @@
     justify-content: center;
     align-items: center;
     gap: 8px; /* Espacio entre el icono y el texto */
+}
+
+#tablaDetalles tbody tr.fila-error {
+    background-color: #ffe5e5;   /* fondo rojo claro */
+    outline: 1px solid #ff4d4d;  /* borde rojo */
+}
+
+#tablaDetalles tbody tr.fila-error input {
+    border-color: #ff4d4d;
 }

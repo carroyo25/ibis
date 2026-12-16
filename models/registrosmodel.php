@@ -584,7 +584,7 @@
                                                     INNER JOIN tb_almacen o ON t.almorigen  = o.ncodalm
                                                     INNER JOIN tb_almacen d ON t.almdestino = d.ncodalm
                                                     LEFT  JOIN tb_proyectos p ON t.idcc = p.nidreg
-                                                    WHERE t.ftraslado >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)
+                                                    WHERE t.ftraslado >= MAKEDATE(YEAR(CURDATE()) - 1, 1)
                                                     AND t.nestado > 0
                                                     AND EXISTS (
                                                             SELECT 1

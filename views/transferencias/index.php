@@ -154,11 +154,12 @@
                             <thead>
                                 <tr class="stickytop">
                                     <th width="50ch">Item</th>
+                                    <th width="50ch">...</th>
                                     <th width="110ch">Codigo</th>
                                     <th width="350ch">Descripcion</th>
                                     <th width="50ch">UND.</th>
-                                    <th width="100ch">Cant. Referida</th>
-                                    <th width="100ch">Cant. Atendida</th>
+                                    <th width="100ch">Cant. Solicitada</th>
+                                    <th width="100ch">Cant. Marcada</th>
                                     <th width="100ch">Cant. Transferida</th>
                                     <th width="100ch">Fecha Vencimiento</th>
                                     <th width="100ch">Condicion</th>
@@ -291,7 +292,7 @@
             </div>
         </div>
     </div>
-    <div class="modal" id="pedidos">
+    <div class="modal transferencias" id="pedidos">
         <div class="ventanaBusqueda w50por">
             <div class="tituloVentana">
                 <span id="tituloBusqueda">Pedidos</span>
@@ -309,7 +310,7 @@
                             <th width="10%">Pedido</th>
                             <th width="10%">Fecha</th>
                             <th>Descripcion</th>
-                            <th>CC</th>
+                            <th>CC. Destino</th>
                             <th>Solicitante</th>
                         </tr>
                     </thead>

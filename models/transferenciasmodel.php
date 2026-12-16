@@ -185,6 +185,7 @@
                                             data-codund="" 
                                             data-idx="'.$rs['iditem'].'">
                                         <td class="textoCentro">'.str_pad($item++,3,0,STR_PAD_LEFT).'</td>
+                                        <td></td>
                                         <td class="textoCentro">'.$rs['ccodprod'].'</td>
                                         <td class="pl20px" title="'.$rs['producto'].'"><span>'.$rs['producto'].'</span></td>
                                         <td class="textoCentro">'.$rs['cabrevia'].'</td>
@@ -331,47 +332,37 @@
                 $salida = "";
                 
                 $sql = $this->db->connect()->prepare("SELECT
-                                                        ibis.tb_pedidocab.nrodoc,
-                                                        UPPER( ibis.tb_pedidocab.concepto ) AS concepto,
-                                                        ibis.tb_pedidocab.idreg,
-                                                        ibis.tb_pedidocab.estadodoc,
-                                                        ibis.tb_pedidocab.emision,
-                                                        ibis.tb_pedidocab.vence,
-                                                        ibis.tb_pedidocab.idtipomov,
-                                                        UPPER(
-                                                        CONCAT_WS( ' ', ibis.tb_proyectos.ccodproy, ibis.tb_proyectos.cdesproy )) AS costos,
-                                                        ibis.tb_pedidocab.nivelAten,
-                                                        CONCAT_WS( ' ', rrhh.tabla_aquarius.apellidos, rrhh.tabla_aquarius.nombres ) AS nombres,
-                                                        estados.cdescripcion AS estado,
-                                                        atencion.cdescripcion AS atencion,
-                                                        estados.cabrevia,
-                                                        ibis.tb_pedidocab.idcostos,
-                                                        ibis.tb_proyectos.ccodproy,
-                                                        ibis.tb_proyectos.cdesproy,
-                                                        COUNT(ibis.tb_pedidodet.cant_atend) AS atendido 
-                                                    FROM
-                                                        ibis.tb_pedidocab
-                                                        LEFT JOIN rrhh.tabla_aquarius ON ibis.tb_pedidocab.idsolicita = rrhh.tabla_aquarius.internal
-                                                        LEFT JOIN ibis.tb_parametros AS estados ON ibis.tb_pedidocab.estadodoc = estados.nidreg
-                                                        LEFT JOIN ibis.tb_parametros AS atencion ON ibis.tb_pedidocab.nivelAten = atencion.nidreg
-                                                        LEFT JOIN ibis.tb_proyectos ON ibis.tb_pedidocab.idcostos = ibis.tb_proyectos.nidreg
-                                                        LEFT JOIN ibis.tb_pedidodet ON ibis.tb_pedidocab.idreg = ibis.tb_pedidodet.idpedido 
-                                                    WHERE
-                                                        ( ibis.tb_pedidocab.estadodoc = 54 
-                                                            OR ibis.tb_pedidocab.estadodoc = 59 
-                                                            OR ibis.tb_pedidocab.estadodoc = 60
-                                                            OR ibis.tb_pedidocab.estadodoc = 62
-                                                            OR ibis.tb_pedidocab.estadodoc = 58
-                                                            OR ibis.tb_pedidocab.estadodoc = 52
-                                                            OR ibis.tb_pedidocab.estadodoc = 84
-                                                            OR ibis.tb_pedidocab.estadodoc = 230) 
-                                                        AND ibis.tb_pedidocab.nflgactivo = 1 
-                                                        AND ibis.tb_pedidocab.idtipomov = 37 
-                                                        AND tb_pedidocab.nrodoc LIKE :pedido
-                                                        AND tb_pedidocab.idcostos = :cc
-                                                    GROUP BY ibis.tb_pedidocab.idreg
-                                                    ORDER BY
-                                                        ibis.tb_pedidocab.emision DESC");
+                                                        p.nrodoc,
+                                                        UPPER(p.concepto) AS concepto,
+                                                        p.idreg,
+                                                        p.estadodoc,
+                                                        p.emision,
+                                                        p.vence,
+                                                        p.idtipomov,
+                                                        pr.ccodproy AS destino,
+                                                        p.nivelAten,
+                                                        CONCAT_WS(' ', aq.apellidos, aq.nombres) AS nombres,
+                                                        est.cdescripcion AS estado,
+                                                        ate.cdescripcion AS atencion,
+                                                        est.cabrevia,
+                                                        p.idcostos,
+                                                        pr.ccodproy,
+                                                        UPPER(pr.cdesproy) AS cdesproy,
+                                                        (SELECT COUNT(d.cant_atend)
+                                                        FROM ibis.tb_pedidodet d
+                                                        WHERE d.idpedido = p.idreg) AS atendido
+                                                    FROM ibis.tb_pedidocab p
+                                                    LEFT JOIN rrhh.tabla_aquarius aq  ON p.idsolicita = aq.internal
+                                                    LEFT JOIN ibis.tb_parametros  est ON p.estadodoc  = est.nidreg
+                                                    LEFT JOIN ibis.tb_parametros  ate ON p.nivelAten  = ate.nidreg
+                                                    LEFT JOIN ibis.tb_proyectos   pr  ON p.idcostos   = pr.nidreg
+                                                    WHERE p.estadodoc IN (52, 54, 58, 59, 60, 62, 84, 230)
+                                                    AND p.nflgactivo = 1
+                                                    AND p.idtipomov  = 37
+                                                    AND p.nrodoc  LIKE :pedido
+                                                    AND p.idcostos = :cc
+                                                    ORDER BY p.emision DESC");
+
                 $sql->execute(["pedido"=>$p,"cc"=>$cc]);
                 $rowCount = $sql->rowCount();
 
@@ -381,10 +372,10 @@
                         $salida .='<tr class="pointer" 
                                         data-indice="'.$rs['idreg'].'" 
                                         data-pedido="'.$rs['nrodoc'].'">
-                                        <td class="textoCentro">'.str_pad($rs['nrodoc'],4,0,STR_PAD_LEFT).'</td>
+                                        <td class="textoCentro"><strong>'.str_pad($rs['nrodoc'],4,0,STR_PAD_LEFT).'</strong></td>
                                         <td class="textoCentro">'.date("d/m/Y", strtotime($rs['emision'])).'</td>
-                                        <td class="pl20px">'.$rs['concepto'].'</td>
-                                        <td class="pl20px">'.utf8_decode($rs['costos']).'</td>
+                                        <td class="pl20px"><strong>'.$rs['concepto'].'</strong></td>
+                                        <td class="pl20px">'.utf8_decode($rs['destino']).'</td>
                                         <td class="pl20px">'.$rs['nombres'].'</td>
                                     </tr>';
                     }
@@ -397,91 +388,48 @@
             }
         }
 
-        public function consultarPedidos($indice,$origen){
+        public function consultarPedidos($indice, $origen = null){
             try {
-                $salida = "";
-                $item = 1;
-
                 $sql = $this->db->connect()->prepare("SELECT
-                                                        tb_pedidodet.iditem,
-                                                        tb_pedidodet.idpedido,
-                                                        tb_pedidodet.idprod,
-                                                        tb_pedidodet.cant_pedida,
-                                                        tb_pedidodet.cant_orden,
-                                                        tb_pedidodet.cant_aprob,
-                                                        IF(ISNULL(tb_pedidodet.cant_atend),0,tb_pedidodet.cant_atend) AS cant_atend,
-                                                        cm_producto.ccodprod,
-                                                        UPPER(CONCAT_WS(' ',cm_producto.cdesprod,tb_pedidodet.observaciones)) AS cdesprod,
-                                                        tb_unimed.cabrevia,
-                                                        tb_pedidocab.idreg,
-                                                        tb_pedidocab.idcostos,
-                                                        LPAD( tb_pedidocab.nrodoc, 6, 0 ) AS nrodoc,
-                                                        IF(ISNULL( SUM( alm_transferdet.ncanti ) ),0,SUM( alm_transferdet.ncanti )) AS total_atendido,
-                                                        tb_pedidodet.estadoItem 
-                                                    FROM
-                                                        tb_pedidodet
-                                                        INNER JOIN cm_producto ON tb_pedidodet.idprod = cm_producto.id_cprod
-                                                        INNER JOIN tb_unimed ON cm_producto.nund = tb_unimed.ncodmed
-                                                        INNER JOIN tb_pedidocab ON tb_pedidodet.idpedido = tb_pedidocab.idreg
-                                                        LEFT JOIN alm_transferdet ON tb_pedidodet.iditem = alm_transferdet.iddetped 
-                                                    WHERE
-                                                        tb_pedidodet.idpedido = :indice 
-                                                        AND tb_pedidodet.nflgActivo = 1 
-                                                        AND tb_pedidodet.cant_atend > 0
-                                                        AND ( tb_pedidodet.estadoItem = 54 
-                                                                OR tb_pedidodet.estadoItem = 230 
-                                                                OR tb_pedidodet.estadoItem = 52 
-                                                                OR tb_pedidodet.estadoItem = 84) 
-                                                    GROUP BY
-                                                        tb_pedidodet.iditem");
-                $sql -> execute(['indice'=>$indice]);
-                $rowCount = $sql->rowCount();
+                        pd.iditem,
+                        pd.idpedido,
+                        pd.idprod,
+                        pd.cant_pedida,
+                        pd.cant_orden,
+                        pd.cant_aprob,
+                        IFNULL(pd.cant_atend, 0) AS cant_atend,
+                        cp.ccodprod,
+                        UPPER(CONCAT_WS(' ', cp.cdesprod, pd.observaciones)) AS cdesprod,
+                        um.cabrevia,
+                        pc.idreg,
+                        pc.idcostos,
+                        LPAD(pc.nrodoc, 6, 0) AS nrodoc,
+                        IFNULL(SUM(ad.ncanti), 0) AS total_atendido,
+                        pd.estadoItem
+                    FROM tb_pedidodet pd
+                    INNER JOIN cm_producto  cp ON pd.idprod   = cp.id_cprod
+                    INNER JOIN tb_unimed    um ON cp.nund     = um.ncodmed
+                    INNER JOIN tb_pedidocab pc ON pd.idpedido = pc.idreg
+                    LEFT  JOIN alm_transferdet ad ON pd.iditem = ad.iddetped
+                    WHERE pd.idpedido    = :indice
+                    AND pd.nflgActivo  = 1
+                    AND pd.cant_atend  > 0
+                    AND pd.estadoItem  IN (54, 230, 52, 84)
+                    GROUP BY pd.iditem
+                ");
+                $sql->execute(['indice' => $indice]);
 
-                if ($rowCount > 0) {
-                    while($rs = $sql->fetch()) {
-                        
-                        $existencia = 0;
-                        $enviar = $rs['cant_aprob'] - $rs['cant_orden'];
-                        $pedido = $rs['idpedido'];
+                return [
+                    'success'     => true,
+                    'total_items' => $this->cantidadItemsAtencionPedido($indice),
+                    'datos'       => $sql->fetchAll(PDO::FETCH_ASSOC)
+                ];
 
-                        $salida .= '<tr data-iditem="'.$rs['iditem'].'" 
-                                        data-aprobado="'.$rs['cant_aprob'].'" 
-                                        data-pedido="'.$rs['idreg'].'"
-                                        data-idprod="'.$rs['idprod'].'"
-                                        data-costos="'.$rs['idcostos'].'"
-                                        data-orden="'.$rs['cant_orden'].'"
-                                        data-almacen="'.$rs['cant_atend'].'"
-                                        data-grabado="0"
-                                        data-separado="0">
-                                        <td class="textoCentro">'.str_pad($item++,3,0,STR_PAD_LEFT).'</td>
-                                        <td class="textoCentro">'.$rs['ccodprod'].'</td>
-                                        <td class="pl20px">'.$rs['cdesprod'].'</td>
-                                        <td class="textoCentro">'.$rs['cabrevia'].'</td>
-                                        <td class="textoDerecha">'.$rs['cant_atend'].'</td>
-                                        <td class="textoDerecha">'.$rs['total_atendido'].'</td>
-                                        <td><input type="number" step="any" placeholder="0.00" 
-                                                            onchange="(function(el){el.value=parseFloat(el.value).toFixed(2);})(this)" 
-                                                            onclick="this.select()">
-                                        </td>
-                                        <td><input type="date"></td>
-                                        <td><input type="text"></td>
-                                        <td class="textoDerecha">'.number_format($existencia,2).'</td>
-                                        <td><input type="text"></td>
-                                        <td  class="textoCentro">'.$rs['nrodoc'].'</td>
-                                    </tr>';
-                    }
-                }
-
-                $respuesta = $salida == "" ? false:true;
-
-                return array("items"=>$salida,
-                            "total_items"=>$this->cantidadItemsAtencionPedido($indice),
-                            "respuesta"=>$respuesta);
-
-
-            }catch (PDOException $th) {
-                echo $th->getMessage();
-                return false;
+            } catch (PDOException $th) {
+                return [
+                    'success' => false,
+                    'message' => 'Error en el listado: ' . $th->getMessage()
+                ];
             }
         }
 

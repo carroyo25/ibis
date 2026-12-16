@@ -1218,3 +1218,63 @@ function verAdjuntos(codigo,modulo,ruta){
 
         $("#archivos").fadeIn();
 }
+
+//pasar al hacer enter en las columnas
+$.fn.enterNavigation = function (opciones) {
+        const config = $.extend({
+            modo: 'fila',
+            formatearNumber: true,
+            agregarFilaVacia: null
+        }, opciones);
+
+        return this.each(function () {
+            const $tabla = $(this);
+
+            $tabla.on('keydown', 'input, select, textarea', function (e) {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+
+                const $input = $(this);
+                const $fila  = $input.closest('tr');
+
+                // Formatear number si aplica
+                if (config.formatearNumber && $input.is('input[type=number]')) {
+                    $input.val(parseFloat($input.val() || 0).toFixed(2));
+                }
+
+                // Modo siguiente input (recorrido lineal)
+                if (config.modo === 'siguiente') {
+                    const $todos = $tabla.find('tbody input, tbody select, tbody textarea').filter(':visible');
+                    const idx = $todos.index(this);
+                    if (idx + 1 < $todos.length) {
+                        $todos.eq(idx + 1).focus().select();
+                    }
+                    return;
+                }
+
+                // Modo fila / columna
+                let $siguiente = $fila.next('tr');
+
+                if (config.modo === 'columna') {
+                    // Misma columna (índice del <td>)
+                    const colIndex = $input.closest('td').index();
+                    const $celda = $siguiente.children('td').eq(colIndex).find('input, select, textarea').first();
+                    if ($siguiente.length) {
+                        $celda.focus().select();
+                    }
+                    return;
+                }
+
+                // Modo 'fila': busca el mismo tipo/selector de input
+                if ($siguiente.length) {
+                    const mismoInput = $siguiente.find('input[type="' + $input.attr('type') + '"]').first();
+                    if (mismoInput.length) {
+                        mismoInput.focus().select();
+                    }
+                } else if (typeof config.agregarFilaVacia === 'function') {
+                    // Última fila → agregar fila vacía
+                    config.agregarFilaVacia($tabla.find('tbody'));
+                }
+            });
+        });
+    };
