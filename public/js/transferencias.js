@@ -743,66 +743,6 @@ suma_atendidos = () => {
     return suma;
 }
 
-/*detalles = (flag) =>{
-    DETALLES = [];
-
-    let TABLA = $("#tablaDetalles tbody >tr");
-    
-    TABLA.each(function(){
-        let ITEM            = $(this).find('td').eq(0).text(),
-            IDPROD          = $(this).data("idprod"),
-            GRABADO         = $(this).data("grabado"),
-            COSTOS          = $(this).data("costos"),
-            ORIGEN          = $("#codigo_almacen_origen").val(),
-            CANTIDAD        = $(this).find('td').eq(6).children().val(),// cantidad
-            OBSER           = $(this).find('td').eq(10).children().val(),
-            CODIGO          = $(this).find('td').eq(1).text(),//codigo
-            UNIDAD          = $(this).find('td').eq(3).text(),//unidad
-            DESTINO         = $("#codigo_almacen_destino").val(),
-            DESCRIPCION     = $(this).find('td').eq(2).text(),//unidad
-            PEDIDO          = $(this).data("pedido"),
-            IDITEM          = $(this).data("iditem"),
-            APROBADO        = $(this).data("aprobado"),
-            COMPRADO        = 0,
-            OBSERVACIONES   = $(this).find('td').eq(10).children().val(),
-            NROPEDIDO       = $(this).find('td').eq(11).text(),
-            SEPARADO        = $(this).data("separado"),
-            VENCE           = $(this).find('td').eq(7).val(),
-            CONDICION       = $(this).find('td').eq(8).val(),
-            ATENDIDO        = null;
-
-    
-        item = {};
-
-        //if (!GRABADO) {
-            item['item']         = ITEM;
-            item['idprod']       = IDPROD;
-            item['origen']       = ORIGEN;
-            item['cantidad']     = CANTIDAD;
-            item['obser']        = OBSER;
-            item['codigo']       = CODIGO;
-            item['descripcion']  = DESCRIPCION;
-            item['unidad']       = UNIDAD;
-            item['destino']      = DESTINO;
-            item['iditem']       = IDITEM;
-            item['pedido']       = PEDIDO;
-            item['aprobado']     = APROBADO;
-            item['comprado']     = COMPRADO;
-            item['costos']       = COSTOS;
-            item['nropedido']    = NROPEDIDO;
-            item['separado']     = SEPARADO;
-            item['atendido']     = ATENDIDO;
-            item['vence']        = VENCE;
-            item['condicion']    = CONDICION;
-            item['observaciones']= OBSERVACIONES;
-                
-            DETALLES.push(item);
-        //}     
-    })
-
-    return DETALLES; 
-}*/
-
 detalles = (flag) => {
     DETALLES = [];
 
