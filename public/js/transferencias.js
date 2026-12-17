@@ -4,7 +4,9 @@ $(function(){
 
     consultarDatos();
 
+    //****funcion para pasar las tablas al presionar enter 
     $("#tablaDetalles").enterNavigation({ modo: 'fila' });
+    /************************************************* */
 
     $("#tablaPrincipal tbody").on('click','tr', function(e) {
         e.preventDefault();
@@ -27,10 +29,35 @@ $(function(){
                 $("#almacen_destino_despacho").val(data.cabecera[0].destino);
                 $("#tipo").val(data.cabecera[0].tipo);
                 $("#codigo_transferencia").val(data.cabecera[0].idreg);
+                $("#guia").val(data.cabecera[0].cnumguia);
 
-                $("#tablaDetalles tbody")
-                    .empty()
-                    .append(data.detalles);
+                $("#tablaDetalles tbody").empty();
+
+                data.detalles.datos.forEach((item,index) => {
+                    let indice = index++;
+                    const tr = `<tr class="pointer"
+                                            data-grabado="1"
+                                            data-itempedido="${item.iddetped}"
+                                            data-idprod="${item.idcprod}" 
+                                            data-codund="" 
+                                            data-idx="${item.iditem}">
+                                        <td class="textoCentro">${indice}</td>
+                                        <td></td>
+                                        <td class="textoCentro">${item.ccodprod}</td>
+                                        <td class="pl20px" title="${item.producto}"><span>${item.producto}</span></td>
+                                        <td class="textoCentro">${item.cabrevia}</td>
+                                        <td class="textoDerecha">${item.cant_atend}</td>
+                                        <td class="textoDerecha"></td>
+                                        <td class="textoDerecha">${item.ncanti}</td>
+                                        <td></td>
+                                        <td></td>
+                                        <td></td>
+                                        <td><span title="${item.cobserva}">${item.cobserva}</span></td>
+                                        <td class="textoCentro">${item.pedido}</td>
+                                    </tr>`;
+
+                    $("#tablaDetalles tbody").append(tr);
+                })
 
                 if (data.guias.length == 1) {
                     $("#id_guia").val(data.guias[0].idreg);
@@ -217,10 +244,6 @@ $(function(){
             if (verificarCantidadesInput()) throw  new Error("Verifique las cantidades ingresadas");
 
             if ( accion == "n" ) {
-                console.log(result,detalles(false));
-
-                return false;
-                
                 $("#esperar").css("opacity","1").fadeIn();
 
                 $.post(RUTA+"transferencias/registro",{cabecera:result,
@@ -613,20 +636,24 @@ $(function(){
                 result[this.name] = this.value;
             });
 
-            //if ( tipoVista == null ) throw "Por favor grabar el documento";
+            try {
+                if ($("#numero").val().length == 0 ) throw "Grabe el documento";
 
-            $.post(RUTA+"transferencias/variosPdfs", {cabecera:result,
-                                                detalles:JSON.stringify(detalles(1))},
+                $.post(RUTA+"transferencias/variosPdfs", {id:$("#codigo_transferencia").val(),guia:$("#guia").val()},
                 function (data, textStatus, jqXHR) {
-                    $(".ventanaVistaPrevia iframe")
+                    /*$(".ventanaVistaPrevia iframe")
                     .attr("src","")
                     .attr("src",data);
 
-                    $("#vistaTransferencia").fadeIn();
+                    $("#vistaTransferencia").fadeIn();*/
+                    console.log(data);
                 },
-                "text"
+                "json"
             );
 
+            } catch (error) {
+                mostrarMensaje(error,'mensaje_error');
+            }
         } catch (error) {
             mostrarMensaje(error,'mensaje_error');
         }
@@ -707,7 +734,7 @@ $(function(){
                                     <td class="pl20px">${element.ftraslado}</td>
                                     <td class="pl20px"><span title="${element.origen_cc}">${element.origen_cc}</span></td>
                                     <td class="pl20px"><span title="${element.destino_cc}">${element.destino_cc}</span></td>
-                                    <td class="textoCentro"><strong>${element.cnumguia || ''}</strong></td>
+                                    <td class="textoCentro"><strong>${element.cnumguia || '-'}</strong></td>
                                     <td class="textoCentro">${element.nrodoc || ''}</td>`;
 
                     $("#tablaPrincipal tbody").append(tr);
@@ -760,7 +787,6 @@ detalles = (flag) => {
         // Datos
         let ITEM        = $(this).find('td').eq(0).text(),
             IDPROD      = $(this).data("idprod"),
-            GRABADO     = $(this).data("grabado"),
             COSTOS      = $(this).data("costos"),
             ORIGEN      = $("#codigo_almacen_origen").val(),
             CANTIDAD    = parseFloat($(this).find('td').eq(7).children().val() || 0),

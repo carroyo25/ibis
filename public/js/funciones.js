@@ -1219,7 +1219,8 @@ function verAdjuntos(codigo,modulo,ruta){
         $("#archivos").fadeIn();
 }
 
-//pasar al hacer enter en las columnas
+
+//pasar al hacer enter en las columnas  
 $.fn.enterNavigation = function (opciones) {
         const config = $.extend({
             modo: 'fila',

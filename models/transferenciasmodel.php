@@ -17,50 +17,45 @@
                 $anio = $parametros['anio'] == ''  ? (int) date("Y") : (int)$parametros['anio'];
                 $mes  = $parametros['mes']  == -1  ? (int) date("m") : (int)$parametros['mes'];
 
-                // Rango de fechas: [inicio, fin)
-                $inicio = sprintf('%04d-%02d-01', $anio, $mes);
-                $fin    = date('Y-m-d', strtotime($inicio . ' +1 month'));
-
                 $sql = $this->db->connect()->prepare("SELECT
-                        tb_costusu.id_cuser,
-                        alm_transfercab.almorigen,
-                        alm_transfercab.almdestino,
-                        alm_transfercab.idreg,
-                        DATE_FORMAT(alm_transfercab.ftraslado,'%d/%m/%Y') AS ftraslado,
-                        alm_transfercab.cnumguia,
-                        UPPER(c_origen.cdesproy)  AS origen_cc,
-                        UPPER(c_destino.cdesproy) AS destino_cc,
-                        LPAD((
-                            SELECT tb_pedidocab.nrodoc
-                            FROM alm_transferdet
-                            INNER JOIN tb_pedidodet ON alm_transferdet.iddetped = tb_pedidodet.iditem
-                            INNER JOIN tb_pedidocab ON tb_pedidodet.idpedido  = tb_pedidocab.idreg
-                            WHERE alm_transferdet.idtransfer = alm_transfercab.idreg
-                            LIMIT 1
-                        ), 6, 0) AS nrodoc
-                    FROM tb_costusu
-                    INNER JOIN alm_transfercab ON tb_costusu.ncodproy = alm_transfercab.idcc
-                    LEFT JOIN tb_almacen   AS origen    ON alm_transfercab.almorigen  = origen.ncodalm
-                    LEFT JOIN tb_almacen   AS destino   ON alm_transfercab.almdestino = destino.ncodalm
-                    LEFT JOIN tb_proyectos AS c_origen  ON alm_transfercab.idcc = c_origen.nidreg
-                    LEFT JOIN tb_proyectos AS c_destino ON alm_transfercab.idcd = c_destino.nidreg
-                    WHERE tb_costusu.nflgactivo = 1
-                    AND alm_transfercab.nflgactivo = 1
-                    AND alm_transfercab.idcc     LIKE :costos
-                    AND alm_transfercab.cnumguia LIKE :guia
-                    AND alm_transfercab.ftraslado >= :f1
-                    AND alm_transfercab.ftraslado <  :f2
-                    AND alm_transfercab.idreg    LIKE :nota
-                    AND tb_costusu.id_cuser = :user
-                    ORDER BY alm_transfercab.idreg DESC
-                ");
+                                                        tb_costusu.id_cuser,
+                                                        alm_transfercab.almorigen,
+                                                        alm_transfercab.almdestino,
+                                                        alm_transfercab.idreg,
+                                                        DATE_FORMAT(alm_transfercab.ftraslado,'%d/%m/%Y') AS ftraslado,
+                                                        alm_transfercab.cnumguia,
+                                                        UPPER(c_origen.cdesproy)  AS origen_cc,
+                                                        UPPER(c_destino.cdesproy) AS destino_cc,
+                                                        LPAD((
+                                                            SELECT tb_pedidocab.nrodoc
+                                                            FROM alm_transferdet
+                                                            INNER JOIN tb_pedidodet ON alm_transferdet.iddetped = tb_pedidodet.iditem
+                                                            INNER JOIN tb_pedidocab ON tb_pedidodet.idpedido  = tb_pedidocab.idreg
+                                                            WHERE alm_transferdet.idtransfer = alm_transfercab.idreg
+                                                            LIMIT 1
+                                                        ), 6, 0) AS nrodoc
+                                                    FROM tb_costusu
+                                                    INNER JOIN alm_transfercab ON tb_costusu.ncodproy = alm_transfercab.idcc
+                                                    LEFT JOIN tb_almacen   AS origen    ON alm_transfercab.almorigen  = origen.ncodalm
+                                                    LEFT JOIN tb_almacen   AS destino   ON alm_transfercab.almdestino = destino.ncodalm
+                                                    LEFT JOIN tb_proyectos AS c_origen  ON alm_transfercab.idcc = c_origen.nidreg
+                                                    LEFT JOIN tb_proyectos AS c_destino ON alm_transfercab.idcd = c_destino.nidreg
+                                                    WHERE tb_costusu.nflgactivo = 1
+                                                    AND alm_transfercab.nflgactivo = 1
+                                                    AND alm_transfercab.idcc     LIKE :costos
+                                                    AND IFNULL(alm_transfercab.cnumguia, '') LIKE :guia
+                                                    AND alm_transfercab.idreg    LIKE :nota
+                                                    AND YEAR(alm_transfercab.ftraslado) = :anio
+	                                                AND MONTH(alm_transfercab.ftraslado) = :mes
+                                                    AND tb_costusu.id_cuser = :user
+                                                    ORDER BY alm_transfercab.idreg DESC");
 
                 $sql->execute([
                     "user"   => $_SESSION['iduser'],
                     "costos" => $cc,
                     "guia"   => $guia,
-                    "f1"     => $inicio,
-                    "f2"     => $fin,
+                    "anio"   => $anio,
+                    "mes"    => $mes,
                     "nota"   => $nota
                 ]);
 
@@ -83,8 +78,6 @@
             try {
                 $cabecera = "";
                 $result = [];
-
-                /**/
 
                 $sql = $this->db->connect()->prepare("SELECT
                                                         alm_transfercab.idreg,
@@ -172,34 +165,11 @@
                                                     AND alm_transferdet.nflgactivo = 1
                                                     AND alm_transferdet.ncanti > 0");
                 $sql->execute(["id"=>$id]);
+                $result = $sql->fetchAll(PDO::FETCH_ASSOC);
 
-                $rowCount = $sql->rowCount();
-                $item = 1;
-
-                if ($rowCount > 0) {
-                    while ( $rs = $sql->fetch()){
-                        $salida .= '<tr class="pointer"
-                                            data-grabado="1"
-                                            data-itempedido="'.$rs['iddetped'].'"
-                                            data-idprod="'.$rs['idcprod'].'" 
-                                            data-codund="" 
-                                            data-idx="'.$rs['iditem'].'">
-                                        <td class="textoCentro">'.str_pad($item++,3,0,STR_PAD_LEFT).'</td>
-                                        <td></td>
-                                        <td class="textoCentro">'.$rs['ccodprod'].'</td>
-                                        <td class="pl20px" title="'.$rs['producto'].'"><span>'.$rs['producto'].'</span></td>
-                                        <td class="textoCentro">'.$rs['cabrevia'].'</td>
-                                        <td class="textoDerecha">'.$rs['cant_atend'].'</td>
-                                        <td class="textoDerecha"></td>
-                                        <td class="textoDerecha">'.$rs['ncanti'].'</td>
-                                        <td></td>
-                                        <td></td>
-                                        <td></td>
-                                        <td><span title="'.$rs['cobserva'].'">'.$rs['cobserva'].'</span></td>
-                                        <td class="textoCentro">'.$rs['pedido'].'</td>
-                                    </tr>';
-                    }
-                }
+                return [
+                    'datos'   => $result
+                ];
 
                 return $salida;
             } catch (PDOException $th) {
@@ -962,14 +932,24 @@
             }
         }
 
-        public function generarVariosArchivos($cabecera,$detalles){
+        public function generarVariosArchivos($id,$guia){
             require_once "public/fpdf/fpdf.php";
             require_once("public/fpdi/src/autoload.php");
 
-            $archivo1 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['numero']."_1.pdf",'Cargo Almacén');
-            $archivo2 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['numero']."_2.pdf",'Cargo Logística SPC');
-            $archivo3 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['numero']."_3.pdf",'Cargo Logística PPC/ Seguridad de vigilancia');
-            $archivo4 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['numero']."_4.pdf",'Usuario');
+            $datos = $this->consultarTransferencia($id,$guia);
+            $cabecera = $datos['cabecera'][0];
+            $detalles = $datos['detalles']['datos'];
+
+            /*return [
+                    'success'  => true,
+                    'cabecera' => $cabecera,
+                    'detalles' => $detalles
+                ];*/
+
+            $archivo1 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['idreg']."_1.pdf",'Cargo Almacén');
+            $archivo2 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['idreg']."_2.pdf",'Cargo Logística SPC');
+            $archivo3 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['idreg']."_3.pdf",'Cargo Logística PPC/ Seguridad de vigilancia');
+            $archivo4 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['idreg']."_4.pdf",'Usuario');
             
             // define some files to concatenate
             //$ruta = "public/documentos/notas_transferencia/emitidas/";
@@ -1000,7 +980,7 @@
             }
 
             // Output the new PDF
-            $filename = "public/documentos/notas_transferencia/emitidas/".$cabecera['numero'].".pdf";
+            $filename = "public/documentos/notas_transferencia/emitidas/".$cabecera['idreg'].".pdf";
             $pdf->Output($filename,'F');
 
             return $filename;
@@ -1010,21 +990,21 @@
             require_once("public/formatos/transferencia.php");
             try {
 
-                $datos = json_decode($detalles);
-                $nreg = count($datos);
+                //$datos = json_decode($detalles);
+                //$nreg = count($datos);
 
                 $valor_maximo_lineas  = 24;
                 $contador_linea = 0;
 
                 $filename = "public/documentos/temp/".$archivo;
 
-                $pdf = new PDF($cabecera['numero'],
-                                $cabecera['corigen'],
-                                $cabecera['cdestino'],
-                                $cabecera['usuario_genera'],
-                                $cabecera['motivo_transferencia'],
-                                $cabecera['aprueba'],
-                                $tipo);
+                $pdf = new PDF($cabecera['idreg'],
+                                $cabecera['costo_origen'],
+                                $cabecera['costo_destino'],
+                                $cabecera['cnombres'],
+                                $cabecera['tipo'],
+                                $_SESSION['user'],
+                                $cabecera['tipo'],);
                 
                 $pdf->AliasNbPages();
                 $pdf->AddPage('P','A5');
@@ -1036,26 +1016,23 @@
                 $item = 1;
                 $pdf->SetFont('Arial','',5);
 
-                for($i=1;$i<=$nreg;$i++){
-                    if ( $datos[$rc]->cantidad > 0 ){
+                foreach($detalles as $detalle){
+                    if ( $detalle['ncanti'] > 0){
                         $pdf->SetX(4);
                         $pdf->Cell(10,13,str_pad($item++,3,0,STR_PAD_LEFT),'BL',0,'R');
-                        $pdf->Cell(20,13,$datos[$rc]->codigo,'BLR',0,'C');
+                        $pdf->Cell(20,13,$detalle['ccodprod'],'BLR',0,'C');
                         $y = $pdf->GetY();
                         $pdf->SetXY(35,$y+1);
-                        $pdf->Multicell(88,2,utf8_decode($datos[$rc]->descripcion)." P:".$datos[$rc]->nropedido,0,'L');
+                        $pdf->Multicell(88,2,utf8_decode($detalle['producto'])." P:".$detalle['pedido'],0,'L');
                         $pdf->Line(34,$y+13,122,$y+13);
                         $pdf->SetXY(122,$y);
-                        $pdf->Cell(10,13,$datos[$rc]->unidad,'BL',0,'C');
-                        $pdf->Cell(13,13,$datos[$rc]->cantidad,'BRL',1,'R');
+                        $pdf->Cell(10,13,$detalle['cabrevia'],'BL',0,'C');
+                        $pdf->Cell(13,13,$detalle['ncanti'],'BRL',1,'R');
 
                         if ( $pdf->GetY() > 164 ) {
                             $pdf->AddPage('P','A5');
                         }
                     }
-
-                    $rc++;
-                    $contador_linea++;
                 }
 
                 if ( $contador_linea < $valor_maximo_lineas ){
