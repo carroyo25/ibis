@@ -65,7 +65,7 @@
         }
 
         function variosPdfs(){
-            echo json_encode($this->model->generarVariosArchivos($_POST['id'],$_POST['guia']));
+            echo $this->model->generarVariosArchivos($_POST['id'],$_POST['guia']);
         }
 
         function listaTransferencias(){

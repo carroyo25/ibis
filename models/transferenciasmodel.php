@@ -18,37 +18,40 @@
                 $mes  = $parametros['mes']  == -1  ? (int) date("m") : (int)$parametros['mes'];
 
                 $sql = $this->db->connect()->prepare("SELECT
-                                                        tb_costusu.id_cuser,
-                                                        alm_transfercab.almorigen,
-                                                        alm_transfercab.almdestino,
-                                                        alm_transfercab.idreg,
-                                                        DATE_FORMAT(alm_transfercab.ftraslado,'%d/%m/%Y') AS ftraslado,
-                                                        alm_transfercab.cnumguia,
-                                                        UPPER(c_origen.cdesproy)  AS origen_cc,
-                                                        UPPER(c_destino.cdesproy) AS destino_cc,
-                                                        LPAD((
-                                                            SELECT tb_pedidocab.nrodoc
-                                                            FROM alm_transferdet
-                                                            INNER JOIN tb_pedidodet ON alm_transferdet.iddetped = tb_pedidodet.iditem
-                                                            INNER JOIN tb_pedidocab ON tb_pedidodet.idpedido  = tb_pedidocab.idreg
-                                                            WHERE alm_transferdet.idtransfer = alm_transfercab.idreg
-                                                            LIMIT 1
-                                                        ), 6, 0) AS nrodoc
-                                                    FROM tb_costusu
-                                                    INNER JOIN alm_transfercab ON tb_costusu.ncodproy = alm_transfercab.idcc
-                                                    LEFT JOIN tb_almacen   AS origen    ON alm_transfercab.almorigen  = origen.ncodalm
-                                                    LEFT JOIN tb_almacen   AS destino   ON alm_transfercab.almdestino = destino.ncodalm
-                                                    LEFT JOIN tb_proyectos AS c_origen  ON alm_transfercab.idcc = c_origen.nidreg
-                                                    LEFT JOIN tb_proyectos AS c_destino ON alm_transfercab.idcd = c_destino.nidreg
-                                                    WHERE tb_costusu.nflgactivo = 1
-                                                    AND alm_transfercab.nflgactivo = 1
-                                                    AND alm_transfercab.idcc     LIKE :costos
-                                                    AND IFNULL(alm_transfercab.cnumguia, '') LIKE :guia
-                                                    AND alm_transfercab.idreg    LIKE :nota
-                                                    AND YEAR(alm_transfercab.ftraslado) = :anio
-	                                                AND MONTH(alm_transfercab.ftraslado) = :mes
-                                                    AND tb_costusu.id_cuser = :user
-                                                    ORDER BY alm_transfercab.idreg DESC");
+                    tb_costusu.id_cuser,
+                    alm_transfercab.almorigen,
+                    alm_transfercab.almdestino,
+                    alm_transfercab.idreg,
+                    DATE_FORMAT(alm_transfercab.ftraslado,'%d/%m/%Y') AS ftraslado,
+                    alm_transfercab.cnumguia,
+                    UPPER(c_origen.cdesproy)  AS origen_cc,
+                    UPPER(c_destino.cdesproy) AS destino_cc,
+
+                    -- 🔹 Todos los pedidos relacionados, como cadena
+                    (
+                        SELECT GROUP_CONCAT(DISTINCT LPAD(pc.nrodoc, 6, '0')
+                                            ORDER BY pc.nrodoc SEPARATOR ', ')
+                        FROM alm_transferdet det
+                        INNER JOIN tb_pedidodet pd ON det.iddetped = pd.iditem
+                        INNER JOIN tb_pedidocab pc ON pd.idpedido = pc.idreg
+                        WHERE det.idtransfer = alm_transfercab.idreg
+                    ) AS pedidos
+
+                FROM tb_costusu
+                INNER JOIN alm_transfercab ON tb_costusu.ncodproy = alm_transfercab.idcc
+                LEFT JOIN tb_almacen   AS origen    ON alm_transfercab.almorigen  = origen.ncodalm
+                LEFT JOIN tb_almacen   AS destino   ON alm_transfercab.almdestino = destino.ncodalm
+                LEFT JOIN tb_proyectos AS c_origen  ON alm_transfercab.idcc = c_origen.nidreg
+                LEFT JOIN tb_proyectos AS c_destino ON alm_transfercab.idcd = c_destino.nidreg
+                WHERE tb_costusu.nflgactivo = 1
+                AND alm_transfercab.nflgactivo = 1
+                AND alm_transfercab.idcc  LIKE :costos
+                AND IFNULL(alm_transfercab.cnumguia, '') LIKE :guia
+                AND alm_transfercab.idreg LIKE :nota
+                AND YEAR(alm_transfercab.ftraslado)  = :anio
+                AND MONTH(alm_transfercab.ftraslado) = :mes
+                AND tb_costusu.id_cuser = :user
+                ORDER BY alm_transfercab.idreg DESC");
 
                 $sql->execute([
                     "user"   => $_SESSION['iduser'],
@@ -932,134 +935,161 @@
             }
         }
 
-        public function generarVariosArchivos($id,$guia){
+        public function generarVariosArchivos($id, $guia){
             require_once "public/fpdf/fpdf.php";
-            require_once("public/fpdi/src/autoload.php");
+            require_once "public/fpdi/src/autoload.php";
 
-            $datos = $this->consultarTransferencia($id,$guia);
-            $cabecera = $datos['cabecera'][0];
-            $detalles = $datos['detalles']['datos'];
+            $datos = $this->consultarTransferencia($id, $guia);
 
-            /*return [
-                    'success'  => true,
-                    'cabecera' => $cabecera,
-                    'detalles' => $detalles
-                ];*/
-
-            $archivo1 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['idreg']."_1.pdf",'Cargo Almacén');
-            $archivo2 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['idreg']."_2.pdf",'Cargo Logística SPC');
-            $archivo3 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['idreg']."_3.pdf",'Cargo Logística PPC/ Seguridad de vigilancia');
-            $archivo4 = $this->generarPdfTransferencia($cabecera,$detalles,$cabecera['idreg']."_4.pdf",'Usuario');
-            
-            // define some files to concatenate
-            //$ruta = "public/documentos/notas_transferencia/emitidas/";
-            
-            $files = array($archivo1,$archivo2,$archivo3,$archivo4);
-
-            // initiate FPDI
-            $pdf = new Fpdi();
-
-            // iterate through the files
-            foreach($files as $file){
-                // get the page count
-                $pageCount = $pdf->setSourceFile($file);
-                // iterate through all pages
-                for ($pageNo = 1; $pageNo <= $pageCount; $pageNo++) {
-                    // import a page
-                    $templateId = $pdf->importPage($pageNo);
-                   
-                    // get the size of the imported page
-                    $size = $pdf->getTemplateSize($templateId);
-
-                    // add a page with the same orientation and size
-                    $pdf->AddPage($size['orientation'], $size);
-
-                    // use the imported page
-                    $pdf->useTemplate($templateId);
-                }
+            if (empty($datos['cabecera']) || empty($datos['detalles']['datos'])) {
+                throw new \RuntimeException("No hay datos para la transferencia id=$id guia=$guia");
             }
 
-            // Output the new PDF
-            $filename = "public/documentos/notas_transferencia/emitidas/".$cabecera['idreg'].".pdf";
-            $pdf->Output($filename,'F');
+            $cabecera = $datos['cabecera'][0];
+            $detalles = $datos['detalles']['datos'];
+            $idreg    = $cabecera['idreg'];
 
-            return $filename;
-        }
+            // Las 4 copias que debe generar el sistema
+            $copias = [
+                1 => 'Cargo Almacén',
+                2 => 'Cargo Logística SPC',
+                3 => 'Cargo Logística PPC/ Seguridad de vigilancia',
+                4 => 'Usuario',
+            ];
 
-        public function generarPdfTransferencia($cabecera,$detalles,$archivo,$tipo){
-            require_once("public/formatos/transferencia.php");
+            $pdf         = new Fpdi();
+            $temporales  = [];
+
             try {
+                foreach ($copias as $nro => $cargo) {
+                    $nombreTemp = "{$idreg}_{$nro}.pdf";
 
-                //$datos = json_decode($detalles);
-                //$nreg = count($datos);
+                    $resultado = $this->generarPdfTransferencia(
+                        $cabecera,
+                        $detalles,
+                        $nombreTemp,
+                        $cargo          // <- el cargo de esta copia
+                    );
 
-                $valor_maximo_lineas  = 24;
-                $contador_linea = 0;
+                    $rutaTemp = is_array($resultado) ? $resultado['archivo'] : $resultado;
 
-                $filename = "public/documentos/temp/".$archivo;
+                    if (!$rutaTemp || !is_file($rutaTemp)) {
+                        throw new \RuntimeException("No se generó el PDF de la copia '$cargo'");
+                    }
 
-                $pdf = new PDF($cabecera['idreg'],
-                                $cabecera['costo_origen'],
-                                $cabecera['costo_destino'],
-                                $cabecera['cnombres'],
-                                $cabecera['tipo'],
-                                $_SESSION['user'],
-                                $cabecera['tipo'],);
-                
-                $pdf->AliasNbPages();
-                $pdf->AddPage('P','A5');
-                $pdf->SetFont('Arial','',6);
+                    $temporales[] = $rutaTemp;
 
-                $x = 4;
-                $y = $pdf->GetY();
-                $rc = 0;
-                $item = 1;
-                $pdf->SetFont('Arial','',5);
-
-                foreach($detalles as $detalle){
-                    if ( $detalle['ncanti'] > 0){
-                        $pdf->SetX(4);
-                        $pdf->Cell(10,13,str_pad($item++,3,0,STR_PAD_LEFT),'BL',0,'R');
-                        $pdf->Cell(20,13,$detalle['ccodprod'],'BLR',0,'C');
-                        $y = $pdf->GetY();
-                        $pdf->SetXY(35,$y+1);
-                        $pdf->Multicell(88,2,utf8_decode($detalle['producto'])." P:".$detalle['pedido'],0,'L');
-                        $pdf->Line(34,$y+13,122,$y+13);
-                        $pdf->SetXY(122,$y);
-                        $pdf->Cell(10,13,$detalle['cabrevia'],'BL',0,'C');
-                        $pdf->Cell(13,13,$detalle['ncanti'],'BRL',1,'R');
-
-                        if ( $pdf->GetY() > 164 ) {
-                            $pdf->AddPage('P','A5');
-                        }
+                    // Concatenar esta copia al PDF final
+                    $pageCount = $pdf->setSourceFile($rutaTemp);
+                    for ($pageNo = 1; $pageNo <= $pageCount; $pageNo++) {
+                        $templateId = $pdf->importPage($pageNo);
+                        $size       = $pdf->getTemplateSize($templateId);
+                        $pdf->AddPage($size['orientation'], $size);
+                        $pdf->useTemplate($templateId);
                     }
                 }
 
-                if ( $contador_linea < $valor_maximo_lineas ){
-                    $lineas_faltantes = $valor_maximo_lineas-$contador_linea;
-        
-                    for ($i=0; $i < $lineas_faltantes ; $i++) { 
-                        $pdf->SetX(4);
-                        $pdf->Cell(10,5,"",'BL',0,'R');
-                        $pdf->Cell(20,5,"",'BLR',0,'C');
-                        $y = $pdf->GetY();
-                        $pdf->SetXY(35,$y+1);
-                        $pdf->Multicell(88,2,"",0,'L');
-                        $pdf->Line(34,$y+5,122,$y+5);
-                        $pdf->SetXY(122,$y);
-                        $pdf->Cell(10,5,"",'BL',0,'C');
-                        $pdf->Cell(13,5,"",1,1,'R');
-                    }  
-                }
-                
-                $pdf->Output($filename,'F');
-                
+                $filename = "public/documentos/notas_transferencia/emitidas/{$idreg}.pdf";
+                $pdf->Output($filename, 'F');
+
                 return $filename;
 
-            } catch (PDOException $th) {
-                echo "Error: ".$th->getMessage();
+            } finally {
+                foreach ($temporales as $tmp) {
+                    if (is_file($tmp)) {
+                        @unlink($tmp);
+                    }
+                }
+            }
+        }
+
+        public function generarPdfTransferencia($cabecera, $detalles, $archivo, $tipo){
+            require_once "public/formatos/transferencia.php";
+
+            try {
+                $filename = "public/documentos/temp/" . $archivo;
+                if (!is_dir(dirname($filename))) {
+                    mkdir(dirname($filename), 0775, true);
+                }
+
+                $usuario = strtoupper($_SESSION['user']) ?? '';
+
+                $pdf = new PDF(
+                    $cabecera['idreg'],
+                    $cabecera['costo_origen'],
+                    $cabecera['costo_destino'],
+                    $usuario,
+                    $cabecera['tipo'],
+                    $usuario,
+                    $tipo
+                );
+
+                $pdf->AliasNbPages();
+                $pdf->AddPage('P', 'A5');
+                $pdf->SetFont('Arial', '', 5);
+
+                // --- Geometría real del formato transferencia.php ---
+                $ALTO_FILA  = 13;
+                $Y_INICIO   = 44;   // tras Header() (cabecera de tabla termina en 44)
+                $Y_LIMITE   = 184;  // 210 - ~26 del Footer
+                $FILAS_POR_HOJA = (int) floor(($Y_LIMITE - $Y_INICIO) / $ALTO_FILA); // = 10
+
+                $filas_en_hoja = 0;
+                $item = 1;
+
+                foreach ($detalles as $detalle) {
+                    if (($detalle['ncanti'] ?? 0) <= 0) continue;
+
+                    // Si ya no cabe otra fila, rellenar la hoja actual y saltar
+                    if ($filas_en_hoja >= $FILAS_POR_HOJA) {
+                        $this->rellenarHasta($pdf, $filas_en_hoja, $FILAS_POR_HOJA, $ALTO_FILA);
+                        $pdf->AddPage('P', 'A5');
+                        $pdf->SetFont('Arial', '', 5);
+                        $filas_en_hoja = 0;
+                    }
+
+                    $pdf->SetX(4);
+                    $pdf->Cell(10, $ALTO_FILA, str_pad($item++, 3, '0', STR_PAD_LEFT), 'BL', 0, 'R');
+                    $pdf->Cell(20, $ALTO_FILA, $detalle['ccodprod'], 'BLR', 0, 'C');
+
+                    $y = $pdf->GetY();
+                    $pdf->SetXY(35, $y + 1);
+                    $pdf->Multicell(88, 2, utf8_decode($detalle['producto']) . " P:" . $detalle['pedido'], 0, 'L');
+                    $pdf->Line(34, $y + $ALTO_FILA, 122, $y + $ALTO_FILA);
+
+                    $pdf->SetXY(122, $y);
+                    $pdf->Cell(10, $ALTO_FILA, $detalle['cabrevia'], 'BL', 0, 'C');
+                    $pdf->Cell(13, $ALTO_FILA, $detalle['ncanti'], 'BRL', 1, 'R');
+
+                    $filas_en_hoja++;
+                }
+
+                // Relleno SOLO en la última hoja (para no dejar huecos visuales)
+                $this->rellenarHasta($pdf, $filas_en_hoja, $FILAS_POR_HOJA, $ALTO_FILA);
+
+                $pdf->Output($filename, 'F');
+                return ['archivo' => $filename];
+
+            } catch (\Throwable $th) {
+                error_log("Error generarPdfTransferencia [$archivo]: " . $th->getMessage());
                 return false;
-            }    
+            }
+        }
+
+        private function rellenarHasta(PDF $pdf, int $ocupadas, int $total, int $alto): void
+        {
+            for ($i = $ocupadas; $i < $total; $i++) {
+                $pdf->SetX(4);
+                $pdf->Cell(10, $alto, '', 'BL', 0, 'R');
+                $pdf->Cell(20, $alto, '', 'BLR', 0, 'C');
+                $y = $pdf->GetY();
+                $pdf->SetXY(35, $y + 1);
+                $pdf->Multicell(88, 2, '', 0, 'L');
+                $pdf->Line(34, $y + $alto, 122, $y + $alto);
+                $pdf->SetXY(122, $y);
+                $pdf->Cell(10, $alto, '', 'BL', 0, 'C');
+                $pdf->Cell(13, $alto, '', 1, 1, 'R');
+            }
         }
     }
 ?>

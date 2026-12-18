@@ -322,179 +322,223 @@
         </div>
     </div>
     <div class="modal" id="vistadocumento">
-        <div class="ventanaDocumento">
-            <form method="post" id="guiaremision">
-                <input type="hidden" name="codigo_origen" id="codigo_origen">
-                <input type="hidden" name="codigo_destino" id="codigo_destino">
-                <input type="hidden" name="codigo_autoriza" id="codigo_autoriza">
-                <input type="hidden" name="codigo_despacha" id="codigo_despacha">
-                <input type="hidden" name="codigo_destinatario" id="codigo_destinatario">
-                <input type="hidden" name="codigo_entidad_transporte" id="codigo_entidad_transporte">
-                <input type="hidden" name="direccion_entidad_transporte" id="direccion_entidad_transporte">
-                <input type="hidden" name="ruc_entidad_transporte" id="ruc_entidad_transporte">
-                <input type="hidden" name="codigo_modalidad" id="codigo_modalidad">
-                <input type="hidden" name="codigo_tipo" id="codigo_tipo">
-                <input type="hidden" name="motivo_traslado" id="motivo_traslado">
-                <input type="hidden" name="id_guia" id="id_guia" value=0>
-                <input type="hidden" name="motivo_guia" id="motivo_guia" value="94">
+        <!-- ============================================================
+        MODAL PRINCIPAL
+        ============================================================ -->
+        <div class="modalWrap">
+            <div class="gr-modal-box">
+                <!-- HEADER -->
+                <div class="gr-modal-header">
+                    <h2>📋 Guía de Remisión y Despacho</h2>
+                    <div class="gr-doc-number">
+                        <span>N°</span>
+                        <input type="text" value="T001" readonly>
+                        <span>-</span>
+                        <input type="text" id="grNumber" readonly>
+                    </div>
+                    <div class="gr-header-actions">
+                        <button title="Cerrar" id="grCerrarModal">✖️</button>
+                    </div>
+                </div>
 
-                <div class="tituloDocumento">
-                    <div>
-                        <p class="titulo_seccion"><strong> Guia de Remision y despacho : </strong></p>
-                        <input type="text" name="serie_guia" id="serie_guia" class="w10por" value="F001" readonly>
-                        <input type="text" name="numero_guia" id="numero_guia" readonly>    
+                <!-- FECHAS -->
+                <div class="gr-fecha-bar">
+                    <div class="gr-field">
+                        <label>Fecha Emisión:</label>
+                        <input type="date" value="" id="grFechaEmision">
                     </div>
-                    <div class="opciones_documento">
-                        <a href="#" id="saveDocument" title="Grabar Guia"><i class="fas fa-save"></i></a>
-                        <a href="#" id="printDocument" title="Imprimir Guia"><i class="fas fa-print"></i></a>
-                        <a href="#" id="previewDocument" title="Vista previa"><i class="fas fa-eye"></i></a>
-                        <a href="#" id="closeDocument" title="Cerrar Ventana"><i class="fas fa-window-close"></i></a>
+                    <div class="gr-field">
+                        <label>Fecha Traslado:</label>
+                        <input type="date" id="grFechaTraslado">
+                    </div>
+                    <div class="gr-field">
+                        <label>Tipo Guía:</label>
+                        <select id="grTipoGuia">
+                            <option>DESTINATARIO</option>
+                            <option>REMITENTE</option>
+                        </select>
                     </div>
                 </div>
-                <hr>
-                <div class="dos_columnas">
-                    <div class="columna_izquierda">
-                        <div class="fechas">
-                            <div>
-                                <label for="fgemision">Fecha Emisión:</label>
-                                <input type="date" name="fgemision" id="fgemision" value="<?php echo date("Y-m-d")?>">
+
+                <!-- CUERPO -->
+                <div class="gr-modal-body">
+
+                    <!-- COLUMNA IZQUIERDA -->
+                    <div class="gr-col-form">
+
+                        <!-- DATOS DEL DESTINATARIO -->
+                        <div class="gr-section">
+                            <div class="gr-section-title">Datos del Destinatario</div>
+                            <div class="gr-field-row">
+                                <label>R.U.C.:</label>
+                                <input type="text" id="grRucDestinatario" value="20504898173" readonly>
                             </div>
-                            <div>
-                                <label for="ftraslado">Fecha Traslado:</label>
-                                <input type="date" name="ftraslado" id="ftraslado">
+                            <div class="gr-field-row">
+                                <label>Razón Social:</label>
+                                <input type="text" id="grRazonSocialDest" value="SERVICIOS PETROLEROS Y CONSTRUCCIONES SEPCON S.A.C" readonly>
                             </div>
-                            <div>
-                                <label for="tipo_documento">Tipo Guia:</label>
-                                <select name="tipo_documento" id="tipo_documento">
-                                    <option value="1">DESTINATARIO</option>
-                                    <option value="2">REMITENTE</option>
-                                    <option value="3">TRANSPORTISTA</option>
-                                    <option value="4">SUNAT</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div>
-                            <p class="titulo_seccion"><strong>Datos del destinatario</strong></p>
-                            <div class="dos_columnas_interna">
-                                <label>R.U.C.</label>
-                                <input type="text" name="destinatario_ruc" id="destinatario_ruc" value="20504898173" readonly>
-                                <label>Razón Social :</label>
-                                <input type="text" name="destinatario_razon" id="destinatario_razon" value="SERVICIOS PETROLEROS Y CONSTRUCCIONES SEPCON S.A.C" readonly>
+                            <div class="gr-field-row">
                                 <label>Dirección:</label>
-                                <input type="text" name="destinatario_direccion" id="destinatario_direccion" value="AV. SAN BORJA NORTE N° 445 - SAN BORJA-LIMA-PERU." readonly>
+                                <input type="text" id="grDireccionDest" value="AV. SAN BORJA NORTE N° 445 - SAN BORJA-LIMA-PERU." readonly>
                             </div>
-                            <p><strong>Domicilio de partida</strong></p>
-                            <div class="tres_columnas_interna">
-                                <label for="almacen_origen">Almacen Origen: </label>
-                                <input type="text" name="almacen_origen" id="almacen_origen" class="cerrarLista" >
-                                <button type="button" id="btnAlmacenOrigen" class="btnCallMenu boton3">+</button>
-                                <div class="lista" id="listaOrigen">
-                                   <ul>
-                                       <?php echo $this->listaAlmacen?>
-                                   </ul> 
+                        </div>
+
+                        <!-- DOMICILIO DE PARTIDA -->
+                        <div class="gr-section">
+                            <div class="gr-section-title">Domicilio de Partida</div>
+                            <div class="gr-field-row">
+                                <label>Almacén Origen:</label>
+                                <input type="text" id="grAlmacenOrigen" readonly>
+                                <button class="gr-btn-search" data-panel="grPanelAlmacenOrigen" data-target="grAlmacenOrigen" data-tipo="almacen" title="Buscar">+</button>
+                            </div>
+                            <div class="gr-field-row">
+                                <label>Dirección:</label>
+                                <input type="text" id="grDireccionOrigen" readonly>
+                            </div>
+                        </div>
+
+                        <!-- DOMICILIO DE LLEGADA -->
+                        <div class="gr-section">
+                            <div class="gr-section-title">Domicilio de Llegada</div>
+                            <div class="gr-field-row">
+                                <label>Almacén Destino:</label>
+                                <input type="text" id="grAlmacenDestino" readonly>
+                                <button class="gr-btn-search" data-panel="grPanelAlmacenDestino" data-target="grAlmacenDestino" data-tipo="almacen" title="Buscar">+</button>
+                            </div>
+                            <div class="gr-field-row">
+                                <label>Dirección:</label>
+                                <input type="text" id="grDireccionDestino" readonly>
+                            </div>
+                        </div>
+
+                        <!-- EMPRESA DE TRANSPORTE -->
+                        <div class="gr-section">
+                            <div class="gr-section-title">Empresa de Transporte</div>
+                            <div class="gr-field-row">
+                                <label>Razón Social:</label>
+                                <input type="text" id="grEmpresaTransporte" readonly>
+                                <button class="gr-btn-search" data-panel="grPanelEmpresa" data-target="grEmpresaTransporte" data-tipo="empresa" title="Buscar">+</button>
+                            </div>
+                            <div class="gr-field-row">
+                                <label>Dirección:</label>
+                                <input type="text" id="grDireccionEmpresa">
+                            </div>
+                            <div class="gr-field-row">
+                                <label>R.U.C.:</label>
+                                <input type="text" id="grRucEmpresa">
+                            </div>
+                        </div>
+
+                        <!-- MOTIVO -->
+                        <div class="gr-section">
+                            <div class="gr-section-title">Motivo</div>
+                            <div class="gr-field-row">
+                                <label>Modalidad:</label>
+                                <input type="text" id="grModalidad" readonly>
+                                <button class="gr-btn-search" data-panel="grPanelModalidad" data-target="grModalidad" data-tipo="modalidad" title="Buscar">+</button>
+                            </div>
+                            <div class="gr-field-row">
+                                <label>Tipo Transporte:</label>
+                                <input type="text" id="grTransporte" readonly>
+                                <button class="gr-btn-search" data-panel="grPanelTransporte" data-target="grTransporte" data-tipo="transporte" title="Buscar">+</button>
+                            </div>
+                            <div class="gr-field-row">
+                                <label>Tipo Envío:</label>
+                                <input type="text" id="grTipoEnvio" readonly>
+                                <button class="gr-btn-search" data-panel="grPanelTipoEnvio" data-target="grTipoEnvio" data-tipo="tipoEnvio" title="Buscar">+</button>
+                            </div>
+                            <div class="gr-field-row">
+                                <label>Autoriza:</label>
+                                <input type="text" id="grAutoriza">
+                                <button class="gr-btn-search" data-panel="grPanelAutoriza" data-target="grAutoriza" data-tipo="persona" title="Buscar">+</button>
+                            </div>
+                            <div class="gr-field-row">
+                                <label>Destinatario:</label>
+                                <input type="text" id="grDestinatario">
+                                <button class="gr-btn-search" data-panel="grPanelDestinatario" data-target="grDestinatario" data-tipo="persona" title="Buscar">+</button>
+                            </div>
+                            <div class="gr-field-row">
+                                <label>Observaciones:</label>
+                                <textarea id="grObservaciones"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- DATOS DEL CONDUCTOR -->
+                        <div class="gr-section">
+                            <div class="gr-section-title">Datos del Conductor</div>
+                            <div class="gr-field-row">
+                                <label>Nombre:</label>
+                                <input type="text" id="grConductor" readonly>
+                                <button class="gr-btn-search" data-panel="grPanelConductor" data-target="grConductor" data-tipo="conductor" title="Buscar">+</button>
+                            </div>
+                            <div class="gr-field-row">
+                                <label>N° Licencia:</label>
+                                <input type="text" id="grLicencia" readonly>
+                            </div>
+                        </div>
+
+                        <!-- DATOS DEL VEHÍCULO -->
+                        <div class="gr-section">
+                            <div class="gr-section-title">Datos del Vehículo</div>
+                            <div class="gr-field-row">
+                                <label>Nro. Placa:</label>
+                                <input type="text" id="grMarca" readonly>
+                                <button class="gr-btn-search" data-panel="grPanelVehiculo" data-target="grMarca" data-tipo="vehiculo" title="Buscar">+</button>
+                            </div>
+                        </div>
+
+                        <!-- DATOS ADICIONALES -->
+                        <div class="gr-section">
+                            <div class="gr-section-title">Datos Adicionales</div>
+                            <div class="gr-field-row">
+                                <label>Peso:</label>
+                                <input type="number" step="0.01" placeholder="0.00" id="grPeso">
+                            </div>
+                            <div class="gr-field-row">
+                                <label>Nro. Bultos:</label>
+                                <input type="number" placeholder="0" id="grBultos">
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- COLUMNA DERECHA — PDF -->
+                    <div class="gr-col-pdf">
+                        <div class="gr-col-pdf-header">
+                            <span class="gr-titulo">📄 Vista Previa del PDF</span>
+                            <a href="#" id="grBtnDescargarPDF" class="gr-btn-download" download>
+                                ⬇️ Descargar
+                            </a>
+                        </div>
+                        <div class="gr-col-pdf-body">
+                            <div class="gr-pdf-placeholder" id="grPdfPlaceholder">
+                                <div class="gr-icono">📄</div>
+                                <div class="gr-mensaje">
+                                    Complete el formulario y presione<br>
+                                    <strong>"👁️ Vista Previa"</strong><br>
+                                    para ver el PDF aquí
                                 </div>
-                                <label for="almacen_origen_direccion ">Dirección:</label>
-                                <input type="text" name="almacen_origen_direccion" id="almacen_origen_direccion">
                             </div>
-                            <p><strong>Domicilio de Llegada</strong></p>
-                            <div class="tres_columnas_interna">
-                                <label for="almacen_destino">Almacen Destino: </label>
-                                <input type="text" name="almacen_destino" id="almacen_destino">
-                                <button type="button" class="btnCallMenu boton3">+</button>
-                                <div class="lista" id="listaDestino">
-                                   <ul>
-                                       <?php echo $this->listaAlmacen?>
-                                   </ul> 
-                                </div>
-                                <label for="almacen_destino_direccion ">Dirección:</label>
-                                <input type="text" name="almacen_destino_direccion" id="almacen_destino_direccion">
-                            </div>
-                            <p><strong>Empresa de Transporte</strong></p>
-                            <div class="tres_columnas_interna">
-                                <label for="empresa_transporte_razon">Razón Social</label>
-                                <input type="text" name="empresa_transporte_razon" id="empresa_transporte_razon" class="buscaGuia">
-                                <button type="button" class="btnCallMenu boton3">+</button>
-                                <div class="lista" id="listaEntidad">
-                                   <ul>
-                                       <?php echo $this->listaEntidad?>
-                                   </ul> 
-                                </div>
-                                <label for="direccion_proveedor">Dirección</label>
-                                <input type="text" name="direccion_proveedor" id="direccion_proveedor" class="datosEntidad">
-                                <span></span>
-                                <label for="ruc_proveedor">R.U.C.</label>
-                                <input type="text" name="ruc_proveedor" id="ruc_proveedor" class="datosEntidad">
-                            </div>
+                            <iframe id="grIframePDF" style="display:none;"></iframe>
                         </div>
                     </div>
-                    <div class="columna_derecha">
-                        <p><strong>Motivo</strong></p>
-                        <div class="tres_columnas_interna">
-                            <label for="modalidad_traslado" class="uno">Modalidad Traslado :</label>
-                            <input type="text" name="modalidad_traslado" id="modalidad_traslado" class="dos mostrarListaInterna busqueda">
-                            <button type="button" class="btnCallMenu boton3">+</button>
-                            <div class="lista rowOne uno" id="listaModalidad">
-                                <ul>
-                                    <?php echo $this->listaModalidad?>
-                                </ul> 
-                            </div>
-                            <label for="tipo_envio">Tipo Envio</label>
-                            <input type="text" name="tipo_envio" id="tipo_envio" class="dos mostrarListaInterna busqueda" placeholder="Elija opción">
-                            <button type="button" class="btnCallMenu boton3">+</button>
-                            <div class="lista uno rowTwo" id="listaEnvio">
-                                <ul>
-                                    <?php echo $this->listaEnvio?>
-                                </ul> 
-                            </div>
-                            <label for="autoriza">Autoriza:</label>
-                            <input type="text" name="autoriza" id="autoriza" class="dos mostrarListaInterna busqueda" placeholder="Elija opción">
-                            <button type="button" class="btnCallMenu boton3">+</button>
-                            <div class="lista uno rowThree" id="listaAutoriza">
-                                <ul>
-                                    <?php echo $this->listaPersonal?>
-                                </ul> 
-                            </div>
-                            <label for="destinatario">Destinatario:</label>
-                            <input type="text" name="destinatario" id="destinatario" class="busqueda" placeholder="Elija opción">
-                            <button type="button" class="btnCallMenu boton3">+</button>
-                            <div class="lista uno rowFour" id="listaDestinatario">
-                                <ul>
-                                    <?php echo $this->listaPersonal?>
-                                </ul> 
-                            </div>
-                            <label for="observaciones_guia">Observaciones:</label>
-                            <textarea name="observaciones" id="observaciones" placeholder="Observaciones" class="dos"></textarea>
-                        </div>
-                        <p><strong>Datos del Conductor</strong></p>
-                        <div class="tres_columnas_interna">
-                            <label for="nombre_conductor">Nombre :</label>
-                            <input type="text" name="nombre_conductor" id="nombre_conductor" class="cerrarLista">
-                            <span></span>
-                            <label for="licencia_conducir">N° Licencia :</label>
-                            <input type="text" name="licencia_conducir" id="licencia_conducir" class="cerrarLista">
-                        </div>
-                        <p><strong>Datos del Vehiculo</strong></p>
-                        <div class="tres_columnas_interna">
-                            <label for="marca">Marca :</label>
-                            <input type="text" name="marca" id="marca">
-                            <span></span>
-                            <label for="placa">Nro. Placa :</label>
-                            <input type="text" name="placa" id="placa">
-                        </div>
-                        <p><strong>Datos Adicionales</strong></p>
-                        <div class="tres_columnas_interna">
-                            <label for="marca">Peso :</label>
-                            <input type="text" name="peso" id="peso">
-                            <span></span>
-                            <label for="bultos">Nro. Bultos :</label>
-                            <input type="text" name="bultos" id="bultos">
-                        </div>
-                    </div>
+
                 </div>
-            </form>
-            
+
+                <!-- FOOTER -->
+                <div class="gr-modal-footer">
+                    <button class="gr-btn gr-btn-success" id="grEmitirGuia">
+                        ✅ Emitir Guía
+                    </button>
+                    <button class="gr-btn gr-btn-secondary" id="grBtnCerrarModal">
+                        ✖️ Cancelar
+                    </button>
+                </div>
+
+            </div>
         </div>
     </div>
+
     <div class="modal" id="vistaprevia">
         <div class="ventanaVistaPrevia">
             <div class="tituloVista">

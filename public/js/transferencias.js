@@ -641,14 +641,14 @@ $(function(){
 
                 $.post(RUTA+"transferencias/variosPdfs", {id:$("#codigo_transferencia").val(),guia:$("#guia").val()},
                 function (data, textStatus, jqXHR) {
-                    /*$(".ventanaVistaPrevia iframe")
+                    $(".ventanaVistaPrevia iframe")
                     .attr("src","")
                     .attr("src",data);
 
-                    $("#vistaTransferencia").fadeIn();*/
+                    $("#vistaTransferencia").fadeIn();
                     console.log(data);
                 },
-                "json"
+                "text"
             );
 
             } catch (error) {
@@ -735,7 +735,7 @@ $(function(){
                                     <td class="pl20px"><span title="${element.origen_cc}">${element.origen_cc}</span></td>
                                     <td class="pl20px"><span title="${element.destino_cc}">${element.destino_cc}</span></td>
                                     <td class="textoCentro"><strong>${element.cnumguia || '-'}</strong></td>
-                                    <td class="textoCentro">${element.nrodoc || ''}</td>`;
+                                    <td class="textoCentro">${element.pedidos || ''}</td>`;
 
                     $("#tablaPrincipal tbody").append(tr);
                 });

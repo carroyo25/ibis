@@ -1219,7 +1219,6 @@ function verAdjuntos(codigo,modulo,ruta){
         $("#archivos").fadeIn();
 }
 
-
 //pasar al hacer enter en las columnas  
 $.fn.enterNavigation = function (opciones) {
         const config = $.extend({
@@ -1278,4 +1277,32 @@ $.fn.enterNavigation = function (opciones) {
                 }
             });
         });
-    };
+};
+
+
+/************************************ */
+/* ============================================================
+   MAPA DE RELACIONES: inputId → campos que rellena
+   ============================================================ */
+  const GR_RELACIONES = {
+    grEmpresaTransporte: {
+      direccion: "grDireccionEmpresa",
+      ruc: "grRucEmpresa",
+    },
+    grAlmacenOrigen: {
+      direccion: "grDireccionOrigen",
+    },
+    grAlmacenDestino: {
+      direccion: "grDireccionDestino",
+    },
+    grRucDestinatario: {
+      direccion: "grDireccionDest",
+      ruc: "grRucDestinatario",
+    },
+    grConductor: {
+      licencia: "grLicencia",
+    },
+    grMarca: {
+      placa: "grPlaca",
+    },
+  };
