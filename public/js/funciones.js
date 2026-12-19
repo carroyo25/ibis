@@ -36,6 +36,7 @@ var permisoSolicitado = false;
 var totalArchivos = 0;
 var archivosSeleccionados = [];
 
+
 $.strPad = function (i, l, s) {
   var o = i.toString();
   if (!s) {
@@ -1280,29 +1281,3 @@ $.fn.enterNavigation = function (opciones) {
 };
 
 
-/************************************ */
-/* ============================================================
-   MAPA DE RELACIONES: inputId → campos que rellena
-   ============================================================ */
-  const GR_RELACIONES = {
-    grEmpresaTransporte: {
-      direccion: "grDireccionEmpresa",
-      ruc: "grRucEmpresa",
-    },
-    grAlmacenOrigen: {
-      direccion: "grDireccionOrigen",
-    },
-    grAlmacenDestino: {
-      direccion: "grDireccionDestino",
-    },
-    grRucDestinatario: {
-      direccion: "grDireccionDest",
-      ruc: "grRucDestinatario",
-    },
-    grConductor: {
-      licencia: "grLicencia",
-    },
-    grMarca: {
-      placa: "grPlaca",
-    },
-  };

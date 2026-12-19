@@ -1,6 +1,5 @@
 $(function(){
-    let accion = "u",
-        flag=false;
+    let accion = "u",flag=false;
 
     consultarDatos();
 
@@ -98,7 +97,7 @@ $(function(){
     $("#nuevoRegistro").click(function (e) { 
         e.preventDefault();
 
-        document.getElementById("guiaremision").reset();
+        //document.getElementById("guiaremision").reset();
         document.getElementById("formProceso").reset();
 
         $("#estado")
@@ -126,7 +125,7 @@ $(function(){
         $("form")[0].reset();
         $("form")[1].reset();
 
-        document.getElementById("guiaremision").reset();
+        //document.getElementById("guiaremision").reset();
         
         $("#proceso").fadeOut();
         return false;
