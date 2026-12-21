@@ -1076,8 +1076,7 @@
             }
         }
 
-        private function rellenarHasta(PDF $pdf, int $ocupadas, int $total, int $alto): void
-        {
+        private function rellenarHasta(PDF $pdf, int $ocupadas, int $total, int $alto): void  {
             for ($i = $ocupadas; $i < $total; $i++) {
                 $pdf->SetX(4);
                 $pdf->Cell(10, $alto, '', 'BL', 0, 'R');
@@ -1090,6 +1089,14 @@
                 $pdf->Cell(10, $alto, '', 'BL', 0, 'C');
                 $pdf->Cell(13, $alto, '', 1, 1, 'R');
             }
+        }
+
+        public function generarGuiaNueva($datos){
+            require_once("public/formatos/guiaremision.php");
+            
+            return [
+                "datos"=>$datos  
+            ];
         }
     }
 ?>

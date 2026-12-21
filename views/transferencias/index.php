@@ -345,11 +345,11 @@
                 <div class="gr-fecha-bar">
                     <div class="gr-field">
                         <label>Fecha Emisión:</label>
-                        <input type="date" value="" id="grFechaEmision">
+                        <input type="date" id="grFechaEmision" value="<?php echo date("Y-m-d");?>">
                     </div>
                     <div class="gr-field">
                         <label>Fecha Traslado:</label>
-                        <input type="date" id="grFechaTraslado">
+                        <input type="date" id="grFechaTraslado" value="<?php echo date("Y-m-d");?>">
                     </div>
                     <div class="gr-field">
                         <label>Tipo Guía:</label>
@@ -538,7 +538,6 @@
             </div>
         </div>
     </div>
-
     <div class="modal" id="vistaprevia">
         <div class="ventanaVistaPrevia">
             <div class="tituloVista">

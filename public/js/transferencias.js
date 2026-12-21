@@ -1,5 +1,6 @@
 $(function(){
-    let accion = "u",flag=false;
+    let accion = "u",
+        flag=false;
 
     consultarDatos();
 
@@ -487,100 +488,6 @@ $(function(){
         return false;
     });
 
-    $("#previewDocument").click(function (e) { 
-        e.preventDefault();
-        
-        try {
-            let result = {};
-
-            $.each($("#guiaremision").serializeArray(),function(){
-                result[this.name] = this.value;
-            });
-
-            if (result['numero_guia'] == "") throw "Ingrese el Nro. de Guia";
-            if (result['codigo_entidad'] == "") throw "Seleccione la empresa de transportes";
-            if (result['codigo_traslado'] == "") throw "Seleccione la modalidad de traslado";
-            
-            
-            $.post(RUTA+"transferencias/vistaPreviaGuiaRemisioNotas", {cabecera:result,
-                                                            detalles:JSON.stringify(detalles(false)),
-                                                            proyecto: $("#corigen").val()},
-                function (data, textStatus, jqXHR) {
-                        
-                       if (data.archivo !== ""){
-                            $(".ventanaVistaPrevia iframe")
-                            .attr("src","")
-                            .attr("src",data.archivo);
-        
-                            $("#vistaprevia").fadeIn();
-                       }
-                    },
-                    "json"
-            );
-        } catch (error) {
-            mostrarMensaje(error,'mensaje_error');
-        }
-        
-        return false
-    });
-
-    $("#closePreview").click(function (e) { 
-        e.preventDefault();
-
-        $(".ventanaVistaPrevia iframe").attr("src","");
-        $("#vistaprevia").fadeOut();
-
-        return false;
-    })
-
-    $("#printDocument").click(function (e) { 
-        e.preventDefault();
-
-        try {
-            let result = {};
-
-            $.each($("#guiaremision").serializeArray(),function(){
-                result[this.name] = this.value;
-            });
-
-            if (result['numero_guia'] == "") throw "Ingrese el Nro. de Guia";
-            if (result['codigo_entidad'] == "") throw "Seleccione la empresa de transportes";
-            if (result['codigo_traslado'] == "") throw "Seleccione la modalidad de traslado";
-            
-            $.post(RUTA+"transferencias/preImpresoGuiasTransf", {cabecera:result,
-                                              detalles:JSON.stringify(detalles(false)),
-                                              proyecto: $("#corigen").val(),
-                                              nota: $("#codigo_transferencia").val(),
-                                              operacion:accion},
-                function (data, textStatus, jqXHR) {
-                        
-                       if (data.archivo !== ""){
-                            $("#imprimir iframe")
-                            .attr("src","")
-                            .attr("src",data.archivo);
-
-                            $("#imprimir").fadeIn(function(){
-                                $("#imprimir").fadeOut();
-                                document.getElementById("iFramePdf").contentWindow.print();
-                            })
-                       }
-                    },
-                    "json"
-            );
-        } catch (error) {
-            mostrarMensaje(error,'mensaje_error');
-        }
-
-        return false;
-    });
-
-    $("#closePreviewPrinter").click(function (e) { 
-        e.preventDefault();
-        
-        $("#imprimir").fadeOut();
-
-        return false;
-    });
 
     $("#tablaPrincipalPedidos").on('click','tr', function(e) {
         e.preventDefault();
@@ -598,7 +505,6 @@ $(function(){
                 $("#concepto").val(data.cabecera[0].concepto);
                 $("#solicitante").val(data.cabecera[0].nombres);
                 $("#tipo_pedido").val(data.cabecera[0].tipo);
-                //$("#vence").val(data.cabecera[0].vence);
                 $("#estado").val(data.cabecera[0].estado);
                 $("#espec_items").val(data.cabecera[0].detalle);
                 $("#partida").val(data.cabecera[0].cdescripcion);
@@ -702,6 +608,14 @@ $(function(){
         }
     });
 
+    $("#grEmitirGuia").click(function (e) {
+        e.preventDefault();
+
+        grEmitirGuia(accion);
+
+        return false;
+    });
+
     function consultarDatos(){
         try {
             const formData = new FormData();
@@ -753,6 +667,213 @@ $(function(){
             $(this).find("td:first").text(i + 1);
         });
     }
+
+    async function grEmitirGuia(sw) {
+        // ============ 1. RECOLECTAR CABECERA ============
+        const cabecera = {
+            tipoGuia:        document.getElementById("grTipoGuia").value,
+            fechaEmision:    document.getElementById("grFechaEmision").value,
+            fechaTraslado:   document.getElementById("grFechaTraslado").value,
+
+            rucDestinatario: document.getElementById("grRucDestinatario").value,
+            razonSocialDest: document.getElementById("grRazonSocialDest").value,
+            direccionDest:   document.getElementById("grDireccionDest").value,
+
+            almacenOrigen:   document.getElementById("grAlmacenOrigen").value,
+            direccionOrigen: document.getElementById("grDireccionOrigen").value,
+            almacenDestino:  document.getElementById("grAlmacenDestino").value,
+            direccionDestino:document.getElementById("grDireccionDestino").value,
+
+            empresaTransporte: document.getElementById("grEmpresaTransporte").value,
+            direccionEmpresa:  document.getElementById("grDireccionEmpresa").value,
+            rucEmpresa:        document.getElementById("grRucEmpresa").value,
+
+            modalidad:       document.getElementById("grModalidad").value,
+            tipoEnvio:       document.getElementById("grTipoEnvio").value,
+            transporte:      document.getElementById("grTransporte").value,
+            autoriza:        document.getElementById("grAutoriza").value,
+            destinatario:    document.getElementById("grDestinatario").value,
+            observaciones:   document.getElementById("grObservaciones").value,
+
+            conductor:       document.getElementById("grConductor").value,
+            licencia:        document.getElementById("grLicencia").value,
+            placa:           document.getElementById("grMarca").value,
+
+            peso:   document.getElementById("grPeso")?.value   || 0,
+            bultos: document.getElementById("grBultos")?.value || 0,
+
+            proyecto: document.getElementById("corigen").value,
+        };
+
+        // ============ 2. ARMAR DETALLES ============
+        const dets = (sw === 'n')
+        ? obtenerDetalles({ desdeInputs: true,  validar: true })
+        : obtenerDetalles({ desdeInputs: false, validar: false });
+
+        if (!dets || dets.length === 0) {
+            mostrarMensaje("No hay ítems válidos para emitir la guía.", "mensaje_error");
+            return;
+        }
+
+        const payload = { ...cabecera, detalles: dets };
+
+        // ============ 3. DESHABILITAR BOTÓN ============
+        const btn = document.getElementById("grEmitirGuia");
+        btn.disabled = true;
+        btn.textContent = "⏳ Emitiendo...";
+
+        try {
+            const response = await fetch(RUTA + "transferencias/guiaRemision", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                mostrarMensaje("✅ Guía emitida correctamente.", "mensaje_correcto");
+                $("#grNumber").val(data.idGuia);
+
+                const idGuia = String(data.idGuia).padStart(8, "0");
+                const urlPDF = RUTA + "public/documentos/guias_remision/" + idGuia + ".pdf";
+
+                const iframe = document.getElementById("grIframePDF");
+                iframe.src = urlPDF;
+                iframe.style.display = "block";
+                document.getElementById("grPdfPlaceholder").style.display = "none";
+                document.getElementById("grBtnDescargarPDF").href = urlPDF;
+            } else {
+                alert("❌ Error: " + (data.error || "No se pudo emitir."));
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Error de conexión al emitir la guía.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "✅ Emitir Guía";
+        }
+    }
+
+    /*** Obtiene los detalles de la tabla.
+     * @param {Object} opts
+     * @param {boolean} opts.desdeInputs  - true: lee inputs (modo edición). false: lee texto (modo guía).
+     * @param {boolean} opts.validar      - true: valida cantidad > 0 y <= aprobado.
+     * @returns {Array} lista de items; [] si hubo error de validación.
+     */
+    function obtenerDetalles({ desdeInputs = false, validar = false } = {}) {
+        const DETALLES = [];
+        let hayError = false;
+
+        const $filas = $("#tablaDetalles tbody > tr");
+        const origen  = $("#codigo_almacen_origen").val();
+        const destino = $("#codigo_almacen_destino").val();
+
+        // Helpers para leer celdas según el modo
+        const leerTexto = ($td, idx) => $td.eq(idx).text().trim();
+        const leerValor = ($td, idx) => $td.eq(idx).find("input, select, textarea").val(); // input dentro de la celda
+
+        const leerCantidad = ($td) => {
+            // En modo edición la cantidad vive en un input de la celda 7 (índice 7)
+            // En modo guía la cantidad está como texto en la celda 5
+            const raw = desdeInputs
+                ? $td.eq(7).find("input").val()
+                : $td.eq(5).text();
+            return parseFloat(raw) || 0;
+        };
+
+        const leerFecha = ($td) => {
+            // Modo edición: input[type=date] dentro de la celda 8
+            // Modo guía: texto en la celda 8
+            return desdeInputs
+                ? $td.eq(8).find("input[type=date]").val()
+                : $td.eq(8).text().trim();
+        };
+
+        const leerCondicion = ($td) => {
+            return desdeInputs
+                ? $td.eq(9).find("input[type=text]").val()
+                : $td.eq(9).text().trim();
+        };
+
+        const leerObservaciones = ($td) => {
+            return desdeInputs
+                ? $td.eq(11).find("input, textarea").val()
+                : $td.eq(11).text().trim();
+        };
+
+        $filas.each(function () {
+            const $tr = $(this);
+            const $td = $tr.find("td");
+
+            // Checkbox (solo aplica en modo edición)
+            if (desdeInputs && !$tr.find('input[name="swSave"]').is(":checked")) {
+                return; // fila no marcada → se ignora
+            }
+
+            const ITEM        = leerTexto($td, 0);
+            const IDPROD      = $tr.data("idprod");
+            const COSTOS      = $tr.data("costos");
+            const CODIGO      = leerTexto($td, 2);
+            const DESCRIPCION = leerTexto($td, 3);
+            const UNIDAD      = leerTexto($td, 4);
+            const CANTIDAD    = leerCantidad($td);
+            const PEDIDO      = $tr.data("pedido");
+            const IDITEM      = $tr.data("iditem");
+            const APROBADO    = $tr.data("aprobado");
+            const SEPARADO    = $tr.data("separado");
+            const NROPEDIDO   = leerTexto($td, 12);
+            const VENCE       = leerFecha($td);
+            const CONDICION   = leerCondicion($td);
+            const OBSERVACIONES = leerObservaciones($td);
+
+            // Validaciones (solo en modo edición)
+            if (validar) {
+                const tope = parseFloat(APROBADO || 0);
+
+                if (CANTIDAD > tope) {
+                    hayError = true;
+                    $tr.addClass("fila-error");
+                    mostrarMensaje(
+                        `Item ${ITEM}: la cantidad (${CANTIDAD}) supera lo aprobado (${tope})`,
+                        "mensaje_error"
+                    );
+                    return;
+                }
+                if (CANTIDAD <= 0) {
+                    hayError = true;
+                    $tr.addClass("fila-error");
+                    mostrarMensaje(`Item ${ITEM}: cantidad debe ser mayor a 0`, "mensaje_error");
+                    return;
+                }
+            }
+
+            DETALLES.push({
+                item:          ITEM,
+                idprod:        IDPROD,
+                origen,
+                cantidad:      CANTIDAD,
+                obser:         OBSERVACIONES,
+                codigo:        CODIGO,
+                descripcion:   DESCRIPCION,
+                unidad:        UNIDAD,
+                destino,
+                iditem:        IDITEM,
+                pedido:        PEDIDO,
+                aprobado:      APROBADO,
+                comprado:      0,
+                costos:        COSTOS,
+                nropedido:     NROPEDIDO,
+                separado:      SEPARADO,
+                atendido:      null,
+                vence:         VENCE,
+                condicion:     CONDICION,
+                observaciones: OBSERVACIONES,
+            });
+        });
+
+        return hayError ? [] : DETALLES;
+    }
 })
 
 suma_atendidos = () => {
@@ -768,99 +889,6 @@ suma_atendidos = () => {
 
     return suma;
 }
-
-detalles = (flag) => {
-    DETALLES = [];
-
-    let TABLA = $("#tablaDetalles tbody > tr");
-    let hayError = false;
-
-    TABLA.each(function () {
-        // 1) ¿Checkbox marcado?
-        let checked = $(this).find('input[name="swSave"]').is(':checked');
-
-        if (!checked) {
-            return; // no se guarda, pero tampoco es error
-        }
-
-        // Datos
-        let ITEM        = $(this).find('td').eq(0).text(),
-            IDPROD      = $(this).data("idprod"),
-            COSTOS      = $(this).data("costos"),
-            ORIGEN      = $("#codigo_almacen_origen").val(),
-            CANTIDAD    = parseFloat($(this).find('td').eq(7).children().val() || 0),
-            OBSER       = $(this).find('td').eq(11).children().val(),
-            CODIGO      = $(this).find('td').eq(2).text(),
-            UNIDAD      = $(this).find('td').eq(4).text(),
-            DESTINO     = $("#codigo_almacen_destino").val(),
-            DESCRIPCION = $(this).find('td').eq(3).text(),
-            PEDIDO      = $(this).data("pedido"),
-            IDITEM      = $(this).data("iditem"),
-            APROBADO    = $(this).data("aprobado"),
-            COMPRADO    = 0,
-            OBSERVACIONES = $(this).find('td').eq(11).children().val(),
-            NROPEDIDO   = $(this).find('td').eq(12).text(),
-            SEPARADO    = $(this).data("separado"),
-            VENCE       = $(this).find('td').eq(8).find('input[type=date]').val(),
-            CONDICION   = $(this).find('td').eq(9).find('input[type=text]').val(),
-            ATENDIDO    = null;
-
-        // 2) Validar cantidad <= aprobado
-        let tope = parseFloat(APROBADO || 0);
-
-        if (CANTIDAD > tope) {
-            hayError = true;
-            // Opcional: marcar la fila para que el usuario vea cuál falló
-            $(this).addClass('fila-error');
-
-            // Puedes mostrar mensaje por fila o acumular y mostrar al final
-            mostrarMensaje(
-                `Item ${ITEM}: la cantidad (${CANTIDAD}) supera lo aprobado (${tope})`,
-                "mensaje_error"
-            );
-            return; // no guardar este ítem
-        }
-
-        if (CANTIDAD <= 0) {
-            hayError = true;
-            $(this).addClass('fila-error');
-            mostrarMensaje(`Item ${ITEM}: cantidad debe ser mayor a 0`, "mensaje_error");
-            return;
-        }
-
-        // 3) Armar el objeto
-        let item = {};
-        item['item']          = ITEM;
-        item['idprod']        = IDPROD;
-        item['origen']        = ORIGEN;
-        item['cantidad']      = CANTIDAD;
-        item['obser']         = OBSER;
-        item['codigo']        = CODIGO;
-        item['descripcion']   = DESCRIPCION;
-        item['unidad']        = UNIDAD;
-        item['destino']       = DESTINO;
-        item['iditem']        = IDITEM;
-        item['pedido']        = PEDIDO;
-        item['aprobado']      = APROBADO;
-        item['comprado']      = COMPRADO;
-        item['costos']        = COSTOS;
-        item['nropedido']     = NROPEDIDO;
-        item['separado']      = SEPARADO;
-        item['atendido']      = ATENDIDO;
-        item['vence']         = VENCE;
-        item['condicion']     = CONDICION;
-        item['observaciones'] = OBSERVACIONES;
-
-        DETALLES.push(item);
-    });
-
-    // Si hubo error, retornar array vacío o null (según cómo uses la función)
-    if (hayError) {
-        return []; // o return null;  → el que llama debe saber que falló
-    }
-
-    return DETALLES;
-};
 
 verificarCantidadesInput = () =>{
     let TABLA = $("#tablaDetalles tbody >tr"),
