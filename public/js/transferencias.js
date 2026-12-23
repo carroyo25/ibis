@@ -291,7 +291,7 @@ $(async function(){
                             // Si quieres que se reactive cuando cambien datos del form:
                             // $btn.data("grabado", true);
                             
-                            agregarFila(data.indice,1);
+                            agregarFila(data.indice);
                         } else {
                             mostrarMensaje(data.mensaje, "mensaje_error");
                             // ❌ Falló en backend: rehabilitar para reintentar
