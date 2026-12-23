@@ -84,7 +84,7 @@
                 }
 
                 // 2. Pasar los datos al modelo
-                $resultado = $this->model->emitirGuiaTransferencia($data);
+                $resultado = $this->model->emitirGuia($data);
 
                 // 3. Devolver la respuesta al front
                 echo json_encode($resultado);
@@ -93,6 +93,16 @@
                 echo json_encode(['success' => false, 'error' => $e->getMessage()]);
             }
         }
-        
+
+        function actualizaTransferencia(){
+            $transferencia = $_POST['transferencia'] ?? null;
+            $guia          = $_POST['guia'] ?? null;
+            $res = $this->model->actualizarTransferencia($transferencia, $guia);
+            echo json_encode($res);
+        }
+
+        function anulaRegistro(){
+            echo json_encode($this->model->anularRegistro($_POST['indice']));
+        }
     }
 ?>

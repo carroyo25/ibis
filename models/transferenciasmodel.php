@@ -321,7 +321,7 @@
                                                         p.idcostos,
                                                         pr.ccodproy,
                                                         UPPER(pr.cdesproy) AS cdesproy,
-                                                        (SELECT COUNT(d.cant_atend)
+                                                        (SELECT COALESCE(SUM(d.cant_atend), 0)
                                                         FROM ibis.tb_pedidodet d
                                                         WHERE d.idpedido = p.idreg) AS atendido
                                                     FROM ibis.tb_pedidocab p
@@ -334,6 +334,12 @@
                                                     AND p.idtipomov  = 37
                                                     AND p.nrodoc  LIKE :pedido
                                                     AND p.idcostos = :cc
+                                                    AND EXISTS (
+                                                        SELECT 1
+                                                        FROM ibis.tb_pedidodet d
+                                                        WHERE d.idpedido = p.idreg
+                                                            AND d.cant_atend > 0
+                                                    )
                                                     ORDER BY p.emision DESC");
 
                 $sql->execute(["pedido"=>$p,"cc"=>$cc]);
@@ -758,7 +764,7 @@
                          $pdf->Row(array(str_pad($item++,3,"0",STR_PAD_LEFT),
                                         $cantidad,
                                         $datos[$rc]->unidad,
-                                        utf8_decode($datos[$rc]->codigo .' '. $datos[$rc]->descripcion  .' P : '.$datos[$rc]->nropedido.' '.$datos[$rc]->observaciones)));
+                                        utf8_decode($datos[$rc]->codigo .' '. $datos[$rc]->descprod  .' P : '.$datos[$rc]->nropedido.' '.$datos[$rc]->observaciones)));
                     }
                    
                     $lc++;
@@ -1091,12 +1097,69 @@
             }
         }
 
-        public function generarGuiaNueva($datos){
-            require_once("public/formatos/guiaremision.php");
-            
-            return [
-                "datos"=>$datos  
-            ];
+        public function actualizarTransferencia($transferencia, $cGuia){
+            try {
+                if (empty($transferencia) || empty($cGuia)) {
+                    return ["ok" => false, "mensaje" => "Parámetros incompletos"];
+                }
+
+                $sql = $this->db->connect()->prepare(
+                    "UPDATE alm_transfercab 
+                    SET cnumguia = :guia 
+                    WHERE idreg = :id_transferencia"
+                );
+                $sql->execute([
+                    'id_transferencia' => $transferencia,
+                    'guia'             => $cGuia
+                ]);
+
+                // rowCount() puede ser 0 si el valor ya era el mismo; no lo trates como error
+                return ["ok" => true, "mensaje" => "Transferencia actualizada", "afectadas" => $sql->rowCount()];
+
+            } catch (Throwable $e) {
+                error_log("Error al actualizar el registro: " . $e->getMessage());
+                return ["ok" => false, "mensaje" => "Error al actualizar"];
+            }
+        }
+
+        public function anularRegistro($indice){
+            try {
+                $sql = $this->db->connect()->prepare(
+                    "UPDATE alm_transfercab 
+                    SET nflgactivo = 0
+                    WHERE idreg = :id_transferencia"
+                );
+                $sql->execute([
+                    'id_transferencia' => $indice,
+                ]);
+
+                $this->anularDetallesTransferencia($indice);
+
+                // rowCount() puede ser 0 si el valor ya era el mismo; no lo trates como error
+                return ["ok" => true, "mensaje" => "Transferencia anulada", "afectadas" => $sql->rowCount()];
+            } catch (Throwable $e) {
+                error_log("Error al actualizar el registro: " . $e->getMessage());
+                return ["ok" => false, "mensaje" => "Error al actualizar"];
+            }
+        }
+
+        private function anularDetallesTransferencia($id){
+            try {
+                $sql = $this->db->connect()->prepare(
+                    "UPDATE alm_transferdet 
+                    SET nflgactivo = 0
+                    WHERE idtransfer = :id_transferencia"
+                );
+                $sql->execute([
+                    'id_transferencia' => $indice,
+                ]);
+
+                // rowCount() puede ser 0 si el valor ya era el mismo; no lo trates como error
+                return ["ok" => true, "mensaje" => "Transferencia anulada", "afectadas" => $sql->rowCount()];
+            } catch (Throwable $e) {
+                error_log("Error al actualizar el registro: " . $e->getMessage());
+                return ["ok" => false, "mensaje" => "Error al actualizar"];
+            }
         }
     }
 ?>

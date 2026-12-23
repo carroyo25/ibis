@@ -47,6 +47,7 @@
                     <input type="hidden" name="items_atendidos" id="items_atendidos">
                     <input type="hidden" name="motivo_transferencia" id="motivo_transferencia">
                     <input type="hidden" name="usuario_genera" id="usuario_genera">
+                    <input type="hidden" name="numero_pedido" id="numero_pedido">
                     
 
                     <div class="barraOpciones primeraBarra" id="barra_notifica">
@@ -538,15 +539,6 @@
             </div>
         </div>
     </div>
-    <div class="modal" id="vistaprevia">
-        <div class="ventanaVistaPrevia">
-            <div class="tituloVista">
-                <h3>Vista Previa</h3>
-                <a href="#" id="closePreview" title="Cerrar Ventana"><i class="fas fa-window-close"></i></a>
-            </div>
-            <iframe src="" id="pdfPreview"></iframe>
-        </div>
-    </div>
     <div class="modal" id="vistaTransferencia">
         <div class="ventanaVistaPrevia">
             <div class="tituloVista">
@@ -554,6 +546,35 @@
                 <a href="#" id="closePreviewNota" title="Cerrar Ventana"><i class="fas fa-window-close"></i></a>
             </div>
             <iframe src="" id="pdfPreview"></iframe>
+        </div>
+    </div>
+    <div class="modal" id="vistaprevia">
+        <div class="wrap_modal">
+            <div class="adj-modal-container">
+                <!-- HEADER -->
+                <div class="adj-modal-header">
+                    <h3>
+                        <i class="fas fa-paperclip"></i> Guia de Remision
+                        <span class="adj-badge-cantidad" id="adjContador">1</span>
+                    </h3>
+                    <button class="adj-modal-close" id="adjCerrar">&times;</button>
+                </div>
+                <!-- BODY -->
+                <div class="adj-modal-body">
+                    <!-- ===== VISOR ===== -->
+                    <div class="adj-visor-container" id="adjVisor">
+                        <!-- Visor PDF -->
+                        <iframe id="adjIframe" src=""></iframe>
+                        <!-- Visor Imagen -->
+                    </div>
+                </div>
+
+                <!-- FOOTER -->
+                <div class="adj-modal-footer">
+                    <button class="adj-btn adj-btn-secondary" id="adjCerrarBtn">Cerrar</button>
+                </div>
+
+            </div>
         </div>
     </div>
     <div class="modal" id="imprimir">

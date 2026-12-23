@@ -1280,4 +1280,14 @@ $.fn.enterNavigation = function (opciones) {
         });
 };
 
+//agregar el spinner al boton grabar
+function setBtnLoading($btn, loading) {
+    if (loading) {
+        $btn.data("textoOriginal", $btn.html() );
+        $btn.html('<i class="fa fa-spinner fa-spin"></i> Grabando...');
+    } else {
+        $btn.html($btn.data("textoOriginal") || '<i class="fas fa-save"></i> Grabar Registro');
+    }
+}
+
 

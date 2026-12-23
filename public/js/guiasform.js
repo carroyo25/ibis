@@ -1,38 +1,41 @@
 /* ============================================================
-    MAPA DE RELACIONES: inputId → campos que rellena
-    ============================================================ */
-    const GR_RELACIONES = {
-        grEmpresaTransporte: {
-        direccion: "grDireccionEmpresa",
-        ruc: "grRucEmpresa",
-        },
-        grAlmacenOrigen: {
-        direccion: "grDireccionOrigen",
-        },
-        grAlmacenDestino: {
-        direccion: "grDireccionDestino",
-        },
-        grRucDestinatario: {
-        direccion: "grDireccionDest",
-        ruc: "grRucDestinatario",
-        },
-        grConductor: {
-        licencia: "grLicencia",
-        },
-        grMarca: {
-        placa: "grPlaca",
-        },
-    };
+   gr-selects.js  —  Módulo reutilizable de paneles de búsqueda
+   ============================================================ */
+(function (window, $) {
+  "use strict";
 
-    $("#grCerrarModal,#grBtnCerrarModal").click(function (e) {
-        e.preventDefault();
+  // Evita doble inicialización si el script se carga más de una vez
+  if (window.GRSelects) return;
 
-        $("#vistadocumento").fadeOut();
-    });
+  /* ============================================================
+     MAPA DE RELACIONES: inputId → campos que rellena
+     ============================================================ */
+  const GR_RELACIONES = {
+    grEmpresaTransporte: {
+      direccion: "grDireccionEmpresa",
+      ruc: "grRucEmpresa",
+    },
+    grAlmacenOrigen: {
+      direccion: "grDireccionOrigen",
+    },
+    grAlmacenDestino: {
+      direccion: "grDireccionDestino",
+    },
+    grRucDestinatario: {
+      direccion: "grDireccionDest",
+      ruc: "grRucDestinatario",
+    },
+    grConductor: {
+      licencia: "grLicencia",
+    },
+    grMarca: {
+      placa: "grPlaca",
+    },
+  };
 
-    /* ============================================================
-    PANELES DE BÚSQUEDA
-    ============================================================ */
+  /* ============================================================
+     CERRAR TODOS LOS PANELES
+     ============================================================ */
   function grCerrarTodosLosPaneles() {
     document.querySelectorAll(".gr-panel-search").forEach((p) => p.remove());
     document
@@ -41,9 +44,9 @@
   }
 
   /* ============================================================
-    CARGAR DATOS DEL BACKEND (sin caché)
-    Backend: { success: true, datos: [ {...}, {...} ] }
-    ============================================================ */
+     CARGAR DATOS DEL BACKEND (sin caché)
+     Backend: { success: true, datos: [ {...}, {...} ] }
+     ============================================================ */
   async function grCargarDatos(tipo) {
     try {
       const formData = new FormData();
@@ -78,15 +81,8 @@
   }
 
   /* ============================================================
-    PANELES DE BÚSQUEDA
-    ============================================================ */
-  function grCerrarTodosLosPaneles() {
-    document.querySelectorAll(".gr-panel-search").forEach((p) => p.remove());
-    document
-      .querySelectorAll(".gr-btn-search.gr-abierto")
-      .forEach((b) => b.classList.remove("gr-abierto"));
-  }
-
+     ABRIR PANEL DE BÚSQUEDA
+     ============================================================ */
   async function grAbrirPanel(boton) {
     const panelId = boton.dataset.panel;
     const inputId = boton.dataset.target;
@@ -108,13 +104,13 @@
     panel.id = panelId;
 
     panel.innerHTML = `
-            <div class="gr-panel-search-buscar">
-                <input type="text" placeholder="🔍 Buscar..." autocomplete="off">
-            </div>
-            <div class="gr-panel-search-lista">
-                <div class="gr-panel-search-vacio">Cargando...</div>
-            </div>
-        `;
+      <div class="gr-panel-search-buscar">
+        <input type="text" placeholder="🔍 Buscar..." autocomplete="off">
+      </div>
+      <div class="gr-panel-search-lista">
+        <div class="gr-panel-search-vacio">Cargando...</div>
+      </div>
+    `;
 
     fieldRow.appendChild(panel);
 
@@ -144,6 +140,9 @@
     });
   }
 
+  /* ============================================================
+     RENDERIZAR LISTA DE OPCIONES
+     ============================================================ */
   function grRenderizarLista(contenedor, datos, inputId, boton) {
     contenedor.innerHTML = "";
 
@@ -161,9 +160,9 @@
       const nombre = d.nombre || d.descripcion || "";
 
       item.innerHTML = `
-                <span class="gr-codigo">${codigo}</span>
-                <span class="gr-nombre">${nombre}</span>
-            `;
+        <span class="gr-codigo">${codigo}</span>
+        <span class="gr-nombre">${nombre}</span>
+      `;
 
       item.addEventListener("click", () =>
         grSeleccionarOpcion(d, inputId, boton),
@@ -172,6 +171,9 @@
     });
   }
 
+  /* ============================================================
+     SELECCIONAR UNA OPCIÓN
+     ============================================================ */
   function grSeleccionarOpcion(dato, inputId, boton) {
     const input = document.getElementById(inputId);
 
@@ -186,8 +188,8 @@
   }
 
   /* ============================================================
-    RELLENAR CAMPOS RELACIONADOS
-    ============================================================ */
+     RELLENAR CAMPOS RELACIONADOS
+     ============================================================ */
   function grRellenarCamposRelacionados(dato, inputId) {
     const relaciones = GR_RELACIONES[inputId];
 
@@ -205,27 +207,86 @@
   }
 
   /* ============================================================
-    EVENTOS DE PANELES
-    ============================================================ */
-  document.querySelectorAll(".gr-btn-search").forEach((btn) => {
-    btn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      grAbrirPanel(this);
-    });
-  });
+     HANDLERS DELEGADOS (no se duplican al regenerar HTML)
+     ============================================================ */
+  function onDocClick(e) {
+  // Cerrar modal (delegado: funciona con botones nuevos)
+  if (e.target.closest("#grCerrarModal, #grBtnCerrarModal")) {
+    e.preventDefault();
+    $("#vistadocumento").fadeOut();
+    grCerrarTodosLosPaneles();
+    return;
+  }
 
-  document.addEventListener("click", function (e) {
-    if (
-      !e.target.closest(".gr-field-row") &&
-      !e.target.closest(".gr-btn-search")
-    ) {
-      grCerrarTodosLosPaneles();
-    }
-  });
+  // Click en un botón de búsqueda
+  const btn = e.target.closest(".gr-btn-search");
+  if (btn) {
+    e.stopPropagation();
+    grAbrirPanel(btn);
+    return;
+  }
 
-  document.addEventListener("keydown", function (e) {
+  // Click fuera de un field-row → cerrar paneles
+  if (!e.target.closest(".gr-field-row")) {
+    grCerrarTodosLosPaneles();
+  }
+}
+
+  function onDocKeydown(e) {
     if (e.key === "Escape") {
       grCerrarTodosLosPaneles();
-      grCerrarModal();
+      if (typeof window.grCerrarModal === "function") {
+        window.grCerrarModal();
+      }
     }
-  });
+  }
+
+  /* ============================================================
+     INICIALIZACIÓN IDEMPOTENTE
+     ============================================================ */
+  let initialized = false;
+
+  function init() {
+    if (initialized) return;
+    initialized = true;
+
+    // Delegación: un solo listener sirve para botones presentes y futuros
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onDocKeydown);
+
+    // Modal (con namespace .gr para no acumular listeners)
+    $("#grCerrarModal,#grBtnCerrarModal")
+      .off("click.gr")
+      .on("click.gr", function (e) {
+        e.preventDefault();
+        $("#vistadocumento").fadeOut();
+      });
+  }
+
+  /* ============================================================
+     API PÚBLICA
+     ============================================================ */
+  window.GRSelects = {
+    init,
+    cerrarPaneles: grCerrarTodosLosPaneles,
+    reabrir: function () {
+      // Útil si por alguna razón quieres re-enlazar (no suele ser necesario)
+      initialized = false;
+      init();
+    },
+    destroy: function () {
+      grCerrarTodosLosPaneles();
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onDocKeydown);
+      $("#grCerrarModal,#grBtnCerrarModal").off("click.gr");
+      initialized = false;
+    },
+  };
+
+  // Auto-inicializa al cargar el script (si el DOM ya está listo)
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})(window, jQuery);

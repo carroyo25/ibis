@@ -1,8 +1,11 @@
-$(function(){
+$(async function(){
     let accion = "u",
         flag=false;
 
     consultarDatos();
+
+    // No recargues el script. Solo asegúrate de que esté inicializado:
+    GRSelects.init();   // idempotente: si ya estaba, no hace nada
 
     //****funcion para pasar las tablas al presionar enter 
     $("#tablaDetalles").enterNavigation({ modo: 'fila' });
@@ -34,14 +37,14 @@ $(function(){
                 $("#tablaDetalles tbody").empty();
 
                 data.detalles.datos.forEach((item,index) => {
-                    let indice = index++;
+                    let indice = index+1;
                     const tr = `<tr class="pointer"
                                             data-grabado="1"
                                             data-itempedido="${item.iddetped}"
                                             data-idprod="${item.idcprod}" 
                                             data-codund="" 
                                             data-idx="${item.iditem}">
-                                        <td class="textoCentro">${indice}</td>
+                                        <td class="textoCentro">${indice++}</td>
                                         <td></td>
                                         <td class="textoCentro">${item.ccodprod}</td>
                                         <td class="pl20px" title="${item.producto}"><span>${item.producto}</span></td>
@@ -114,6 +117,9 @@ $(function(){
 
         $(".primeraBarra").css("background","#0078D4");
         $(".primeraBarra span").text('Datos Generales');
+
+        $("#saveRegister").prop("disabled", false);   // queda deshabilitado
+        setBtnLoading($("#saveRegister"), false);
         
         accion = 'n';
 
@@ -226,52 +232,97 @@ $(function(){
         return false;
     });
 
-    $("#saveRegister").click(function(e){
+    $("#saveRegister").click(function (e) {
         e.preventDefault();
+
+        const $btn = $(this);
+
+        setBtnLoading($btn, true);
+
+        // 🔒 Evita doble envío
+        if ($btn.data("enviando") === true) return false;
+            $btn.data("enviando", true);
+            $btn.prop("disabled", true);
 
         let result = {},
             pedido = $("#tablaDetalles tbody >tr").data("pedido");
 
-        $.each($("#formProceso").serializeArray(),function(){
+        $.each($("#formProceso").serializeArray(), function () {
             result[this.name] = this.value;
         });
 
         try {
-            
-            if ( $("#codigo_costos_origen").val() == "" ) throw new Error("ingrese el centro de costos origen");
-            if ( $("#codigo_costos_destino").val() == "" ) throw new Error("Ingrese el centro de costos destino");
-            if ( $("#tablaDetalles tbody tr").length == 0) throw new Error("Seleccione el pedido para transferir");
-            if (verificarCantidadesInput()) throw  new Error("Verifique las cantidades ingresadas");
+            if ($("#codigo_costos_origen").val() == "") throw new Error("ingrese el centro de costos origen");
+            if ($("#codigo_costos_destino").val() == "") throw new Error("Ingrese el centro de costos destino");
+            if ($("#tablaDetalles tbody tr").length == 0) throw new Error("Seleccione el pedido para transferir");
 
-            if ( accion == "n" ) {
-                $("#esperar").css("opacity","1").fadeIn();
+            const detalles = obtenerDetalles({ desdeInputs: true, validar: true });
+            if (detalles.length === 0) {
+                throw new Error("Hay filas con cantidades inválidas (marcadas en rojo). Corrígelas antes de grabar.");
+            }
 
-                $.post(RUTA+"transferencias/registro",{cabecera:result,
-                                                    detalles:JSON.stringify(detalles(false)),
-                                                    idpedido:pedido,
-                                                    atendidos:suma_atendidos(),
-                                                    estado:accion},
-                    function (data, textStatus, jqXHR) {
-                        if(data.estado){
-                            mostrarMensaje(data.mensaje,"mensaje_correcto");
+            if (accion == "n") {
+                // 🌀 Spinner
+                $("#esperar").css("opacity", "1").fadeIn();
+
+                $.post(
+                    RUTA + "transferencias/registro",
+                    {
+                        cabecera: result,
+                        detalles: JSON.stringify(detalles),
+                        idpedido: pedido,
+                        atendidos: suma_atendidos(),
+                        estado: accion,
+                    },
+                    function (data) {
+                        if (data.estado) {
+                            mostrarMensaje(data.mensaje, "mensaje_correcto");
                             $("#numero").val(data.documento);
                             $("#codigo_transferencia").val(data.indice);
 
-                            $(".primeraBarra").css("background","#819830");
-                            $(".primeraBarra span").text('Datos Generales ... Grabado');
-                            accion == "u"
-                        }else{
-                            mostrarMensaje(data.mensaje,"mensaje_error");
-                        }
+                            $(".primeraBarra").css("background", "#819830");
+                            $(".primeraBarra span").text("Datos Generales ... Grabado");
 
-                        $("#esperar").css("opacity","0").fadeOut();
+                            // ✅ Grabado con éxito: dejar el botón deshabilitado
+                            //    para que no se pueda volver a enviar la misma transferencia
+                            $btn.data("enviando", false);
+                            $btn.prop("disabled", true);   // queda deshabilitado
+                            setBtnLoading($btn, false);
+                            // Si quieres que se reactive cuando cambien datos del form:
+                            // $btn.data("grabado", true);
+                            
+                            agregarFila(data.indice,1);
+                        } else {
+                            mostrarMensaje(data.mensaje, "mensaje_error");
+                            // ❌ Falló en backend: rehabilitar para reintentar
+                            $btn.data("enviando", false);
+                            $btn.prop("disabled", false);
+                            setBtnLoading($btn, false);
+                        }
                     },
                     "json"
-                );
-            }
+                )
+                .fail(function (xhr, status, err) {
+                    // ❌ Falló la petición (red, 500, etc.): rehabilitar
+                    mostrarMensaje("Error al grabar: " + (err || status), "mensaje_error");
+                    $btn.data("enviando", false);
+                    $btn.prop("disabled", false);
 
+                    setBtnLoading($btn, false);
+                })
+                .always(function () {
+                    $("#esperar").css("opacity", "0").fadeOut();
+                });
+            } else {
+                // Si accion != "n" no se envía nada: rehabilitar
+                $btn.data("enviando", false);
+                $btn.prop("disabled", false);
+            }
         } catch (error) {
-            mostrarMensaje(error,'mensaje_error');
+            mostrarMensaje(error, "mensaje_error");
+            // 🔓 Error de validación: rehabilitar
+            $btn.data("enviando", false);
+            $btn.prop("disabled", false);
         }
 
         return false;
@@ -488,7 +539,6 @@ $(function(){
         return false;
     });
 
-
     $("#tablaPrincipalPedidos").on('click','tr', function(e) {
         e.preventDefault();
 
@@ -611,9 +661,50 @@ $(function(){
     $("#grEmitirGuia").click(function (e) {
         e.preventDefault();
 
-        grEmitirGuia(accion);
+        const grNumber = ($("#grNumber").val() || "").trim();
 
-        return false;
+        if (grNumber === "") {
+            grEmitirGuia(accion);
+        } else {
+            mostrarMensaje("El documento ya fue registrado", "mensaje_advertencia");
+        }
+
+    });
+
+    $("#anulRegister").click( async function(e){
+        e.preventDefault();
+
+        const indice = $("#codigo_transferencia").val();
+        const permisos = await permisosUsuario();
+
+        if (permisos[0]["elimina"] != null) {
+            // Buscar la fila cuyo data-indice coincida con el código
+            const fila = $('#tablaPrincipal tbody tr').filter(function () {
+                return String($(this).data("indice")) === String(indice);
+            });
+
+            if (!fila.length) {
+                mostrarMensaje("No se encontró la fila en la tabla", "mensaje_error");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("indice",indice);
+
+            fetch(RUTA+"transferencias/anulaRegistro/",{
+                method:'POST',
+                body:formData
+            })
+            .then(resp => resp.json())
+            .then(data =>{
+                fila.remove();
+                $("#proceso").fadeOut();
+                console.log(data);
+            })
+        } else {
+            mostrarMensaje("No tiene acceso a esta opcion", "mensaje_correcto");
+        }
+
     });
 
     function consultarDatos(){
@@ -651,6 +742,44 @@ $(function(){
                                     <td class="textoCentro">${element.pedidos || ''}</td>`;
 
                     $("#tablaPrincipal tbody").append(tr);
+                });
+
+                $("#esperar").fadeOut().promise().done(function(e){
+                    iniciarPaginador();
+                });
+            })
+        } catch (error) {
+            mostrarMensaje(error.message,'mensaje_error')
+        }
+    }
+
+    function agregarFila(indice){
+        try {
+            const formData = new FormData();
+            formData.append('nota',indice);
+
+            $("#esperar").fadeIn();
+
+            fetch(RUTA+"transferencias/listaTransferencias",{
+                method:'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                data.datos.forEach(element => {
+                    const tr = document.createElement('tr');
+                    tr.classList.add('pointer');
+                    tr.dataset.indice = element.idreg;
+                    tr.dataset.guia = element.cnumguia;
+                    tr.innerHTML = `<td class="textoCentro"><strong>${element.idreg}</strong></td>
+                                    <td class="pl20px">${element.ftraslado}</td>
+                                    <td class="pl20px"><span title="${element.origen_cc}">${element.origen_cc}</span></td>
+                                    <td class="pl20px"><span title="${element.destino_cc}">${element.destino_cc}</span></td>
+                                    <td class="textoCentro"><strong>${element.cnumguia || '-'}</strong></td>
+                                    <td class="textoCentro">${element.pedidos || ''}</td>`;
+                    
+                    $("#tablaPrincipal tbody").prepend(tr);
+
                 });
 
                 $("#esperar").fadeOut().promise().done(function(e){
@@ -703,6 +832,7 @@ $(function(){
             bultos: document.getElementById("grBultos")?.value || 0,
 
             proyecto: document.getElementById("corigen").value,
+
         };
 
         // ============ 2. ARMAR DETALLES ============
@@ -743,6 +873,31 @@ $(function(){
                 iframe.style.display = "block";
                 document.getElementById("grPdfPlaceholder").style.display = "none";
                 document.getElementById("grBtnDescargarPDF").href = urlPDF;
+
+                // ===== ACTUALIZAR TRANSFERENCIA =====
+                try {
+                    const codTransferencia = $("#codigo_transferencia").val();
+
+                    if (!codTransferencia) {
+                        console.warn("⚠️ No hay código de transferencia para actualizar.");
+                    } else {
+                        const formData = new FormData();
+                        formData.append("transferencia", codTransferencia);
+                        formData.append("guia", data.idGuia); // usar el ID real, no el padded
+
+                        const resp = await fetch(RUTA + "transferencias/actualizaTransferencia", {
+                            method: "POST",
+                            body: formData
+                        });
+
+                        const resAct = await resp.json();
+                        //console.log("Actualiza transferencia:", resAct);
+                    }
+                } catch (errAct) {
+                    console.error("Error al actualizar transferencia:", errAct);
+                    // No relanzamos: la guía ya se emitió, solo avisamos
+                }
+
             } else {
                 alert("❌ Error: " + (data.error || "No se pudo emitir."));
             }
@@ -768,6 +923,8 @@ $(function(){
         const $filas = $("#tablaDetalles tbody > tr");
         const origen  = $("#codigo_almacen_origen").val();
         const destino = $("#codigo_almacen_destino").val();
+
+        $("#tablaDetalles tbody > tr").removeClass("fila-error");
 
         // Helpers para leer celdas según el modo
         const leerTexto = ($td, idx) => $td.eq(idx).text().trim();
@@ -815,7 +972,7 @@ $(function(){
             const IDPROD      = $tr.data("idprod");
             const COSTOS      = $tr.data("costos");
             const CODIGO      = leerTexto($td, 2);
-            const DESCRIPCION = leerTexto($td, 3);
+            const DESCPROD    = leerTexto($td, 3);
             const UNIDAD      = leerTexto($td, 4);
             const CANTIDAD    = leerCantidad($td);
             const PEDIDO      = $tr.data("pedido");
@@ -834,16 +991,13 @@ $(function(){
                 if (CANTIDAD > tope) {
                     hayError = true;
                     $tr.addClass("fila-error");
-                    mostrarMensaje(
-                        `Item ${ITEM}: la cantidad (${CANTIDAD}) supera lo aprobado (${tope})`,
-                        "mensaje_error"
-                    );
+                    console.warn(`Item ${ITEM}: cantidad (${CANTIDAD}) supera aprobado (${tope})`);
                     return;
                 }
                 if (CANTIDAD <= 0) {
                     hayError = true;
                     $tr.addClass("fila-error");
-                    mostrarMensaje(`Item ${ITEM}: cantidad debe ser mayor a 0`, "mensaje_error");
+                    console.warn(`Item ${ITEM}: cantidad debe ser mayor a 0`);
                     return;
                 }
             }
@@ -855,7 +1009,7 @@ $(function(){
                 cantidad:      CANTIDAD,
                 obser:         OBSERVACIONES,
                 codigo:        CODIGO,
-                descripcion:   DESCRIPCION,
+                descprod:      DESCPROD,
                 unidad:        UNIDAD,
                 destino,
                 iditem:        IDITEM,
@@ -890,19 +1044,4 @@ suma_atendidos = () => {
     return suma;
 }
 
-verificarCantidadesInput = () =>{
-    let TABLA = $("#tablaDetalles tbody >tr"),
-        errorCantidad = false;
-
-    TABLA.each(function(){
-        let cantidad    = parseInt($(this).find("td").eq(4).text()),// cantidad
-            cantdesp    = parseInt($(this).find('td').eq(6).children().val());
-
-        if( cantidad < cantdesp) {
-            errorCantidad = true
-        }       
-    })
-
-    return errorCantidad;
-}
 
